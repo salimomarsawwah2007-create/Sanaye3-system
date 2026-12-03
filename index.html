@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سيستم صنايع - أونلاين</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+
+    <style>
+        /* === الثيم الأسود الكامل (Stealth Mode) === */
+        :root {
+            --bg-color: #000000;
+            --panel-bg: #080808;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-hover: rgba(255, 255, 255, 0.1);
+            --primary-main: #C0265C;
+            --primary-hover: #D62A67;
+            --primary-glow: rgba(192, 38, 92, 0.4);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+        }
+
+        body.light-mode {
+            --bg-color: #fcf5f7;
+            --panel-bg: #ffffff;
+            --glass-bg: rgba(192, 38, 92, 0.03);
+            --glass-border: rgba(192, 38, 92, 0.1);
+            --glass-hover: rgba(192, 38, 92, 0.06);
+            --border-color: #f0e1e5;
+            --text-main: #2b1a1f;
+            --text-muted: #857277;
+        }
+
+        /* إخفاء أدوات الأدمن عن الأسيستانت */
+        body.role-assistant .admin-only {
+            display: none !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Cairo', Tahoma, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+            background-image: radial-gradient(circle at 50% 0%, #151515 0%, var(--bg-color) 50%);
+        }
+
+        /* === شاشة تسجيل الدخول === */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, #1c0c13 0%, #000000 65%);
+            z-index: 999999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            background: #0b0b0d;
+            border: 1px solid rgba(192, 38, 92, 0.35);
+            border-radius: 18px;
+            padding: 35px 30px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(192, 38, 92, 0.15);
+            text-align: center;
+        }
+        .auth-logo {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 15px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary-main), #8f1640);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: #fff;
+            box-shadow: 0 10px 25px var(--primary-glow);
+        }
+        .auth-card h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #fff; }
+        .auth-card p { margin: 0 0 24px; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+        .auth-field { text-align: right; margin-bottom: 16px; }
+        .auth-field label { display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 7px; }
+        .auth-field input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px 15px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            transition: 0.25s;
+        }
+        .auth-field input:focus {
+            border-color: var(--primary-main);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+        .auth-error {
+            display: none;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: rgba(255, 76, 81, 0.12);
+            border: 1px solid rgba(255, 76, 81, 0.35);
+            color: #ff6b6f;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .main-container {
+            display: none;
+            max-width: 1340px;
+            margin: 0 auto;
+            background-color: var(--panel-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .top-banner {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 22px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .top-banner-right h2 { margin: 0; font-size: 22px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .top-banner-right p { margin: 5px 0 0 0; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+        .top-banner-left { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary-main); }
+        .top-banner-left i { font-size: 24px; }
+
+        .role-badge {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 800;
+        }
+        .role-badge.admin {
+            background: rgba(40, 199, 111, 0.15);
+            color: #28c76f;
+            border: 1px solid rgba(40, 199, 111, 0.35);
+        }
+        .role-badge.assistant {
+            background: rgba(0, 207, 232, 0.15);
+            color: #00cfe8;
+            border: 1px solid rgba(0, 207, 232, 0.35);
+        }
+
+        .settings-bar {
+            padding: 15px 30px;
+            background-color: var(--glass-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .settings-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .btn-action {
+            background-color: var(--glass-bg);
+            color: var(--text-muted);
+            border: 1px solid var(--glass-border);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            backdrop-filter: blur(4px);
+            font-family: 'Cairo', sans-serif;
+        }
+        .btn-action:hover { background-color: var(--glass-hover); color: var(--text-main); border-color: rgba(255, 255, 255, 0.2); }
+        .btn-action.active-btn { border-color: var(--primary-main); color: var(--primary-main); }
+
+        .btn-close-session {
+            background: linear-gradient(135deg, #28c76f, #20a05a);
+            color: #fff !important;
+            border: none;
+            box-shadow: 0 4px 15px rgba(40, 199, 111, 0.3);
+            font-weight: 800;
+            padding: 8px 18px;
+        }
+        .btn-close-session:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(40, 199, 111, 0.5); }
+
+        .btn-archive {
+            background: linear-gradient(135deg, #0099cc, #00cfe8);
+            color: #000 !important;
+            border: none;
+            font-weight: 800;
+            box-shadow: 0 4px 15px rgba(0, 207, 232, 0.25);
+        }
+        .btn-archive:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0, 207, 232, 0.45); }
+
+        .panel-box {
+            background: rgba(0, 0, 0, 0.1);
+            border: 1px dashed var(--glass-border);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 30px 0 30px;
+            display: none;
+        }
+        .group-chip {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(192, 38, 92, 0.1);
+            color: var(--primary-main);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin: 5px;
+            border: 1px solid rgba(192, 38, 92, 0.3);
+            font-weight: 700;
+        }
+        .group-chip span { margin-right: 10px; color: #ff4c51; cursor: pointer; font-size: 16px; transition: 0.2s; }
+        .group-chip span:hover { color: var(--text-main); }
+
+        .form-section { padding: 30px; }
+        .form-row { display: flex; gap: 20px; margin-bottom: 25px; align-items: flex-end; flex-wrap: wrap; }
+        .input-group { flex: 1; min-width: 150px; display: flex; flex-direction: column; position: relative; }
+        .input-group label { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .input-group label span.req { color: var(--primary-main); }
+        .input-with-icon { position: relative; display: flex; align-items: center; width: 100%; }
+        .input-with-icon i.main-icon { position: absolute; right: 15px; color: var(--text-muted); font-size: 20px; transition: 0.3s; pointer-events: none; }
+        .input-with-icon input, .filter-select {
+            width: 100%;
+            background-color: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 14px 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            text-align: right;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .filter-select { cursor: pointer; }
+        .filter-select option { background: #111; color: #fff; }
+        .input-with-icon input { padding-right: 45px; padding-left: 15px; }
+        .input-with-icon input:focus, .filter-select:focus {
+            border-color: var(--primary-main);
+            box-shadow: 0 0 15px var(--primary-glow), inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            background-color: var(--glass-hover);
+        }
+        .input-with-icon input:focus + i.main-icon { color: var(--primary-main); text-shadow: 0 0 8px var(--primary-glow); }
+
+        .btn-auto-code {
+            position: absolute;
+            left: 8px;
+            background: rgba(192, 38, 92, 0.15);
+            color: var(--primary-main);
+            border: 1px solid rgba(192, 38, 92, 0.3);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: 'Cairo';
+            font-weight: 800;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .btn-auto-code:hover { background: var(--primary-main); color: #fff; }
+
+        .btn-print {
+            background: linear-gradient(135deg, var(--primary-main), #D62A67);
+            color: #fff;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.3s ease;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 8px 20px var(--primary-glow);
+            white-space: nowrap;
+            font-family: 'Cairo', sans-serif;
+        }
+        .btn-print:hover { transform: translateY(-2px) scale(1.01); box-shadow: 0 12px 25px rgba(192, 38, 92, 0.6); }
+
+        .input-error { border-color: #ff4c51 !important; color: #ff4c51 !important; background-color: rgba(255, 76, 81, 0.05) !important; box-shadow: 0 0 15px rgba(255, 76, 81, 0.2) !important; }
+        .input-error + i.main-icon { color: #ff4c51 !important; }
+        .input-success { border-color: #28c76f !important; color: #28c76f !important; background-color: rgba(40, 199, 111, 0.05) !important; box-shadow: 0 0 15px rgba(40, 199, 111, 0.2) !important; }
+        .input-success + i.main-icon { color: #28c76f !important; }
+
+        .table-section { margin-top: 10px; border-top: 1px solid var(--border-color); overflow-x: auto; }
+        .table-header-row {
+            display: grid;
+            grid-template-columns: 75px 110px 110px 1.5fr 1fr 1.1fr 1.5fr 80px 85px;
+            min-width: 960px;
+            padding: 18px 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 800;
+            text-align: center;
+            align-items: center;
+        }
+        body.role-assistant .table-header-row,
+        body.role-assistant .table-row {
+            grid-template-columns: 75px 110px 110px 1.6fr 1fr 1.2fr 1.6fr 85px;
+        }
+        .history-list { max-height: 460px; overflow-y: auto; min-width: 960px; }
+        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        .table-row {
+            display: grid;
+            grid-template-columns: 75px 110px 110px 1.5fr 1fr 1.1fr 1.5fr 80px 85px;
+            padding: 14px 15px;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 13px;
+            font-weight: 600;
+            align-items: center;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .table-row:hover { background-color: var(--glass-bg); }
+
+        .action-icon { cursor: pointer; font-size: 18px; padding: 6px; border-radius: 8px; transition: 0.2s; margin: 0 2px; background: var(--glass-bg); border: 1px solid var(--glass-border); display: inline-flex; align-items: center; justify-content: center; }
+        .delete-icon { color: #ff4c51; } .delete-icon:hover { background: rgba(255, 76, 81, 0.1); border-color: rgba(255, 76, 81, 0.3); }
+        .print-icon { color: #00cfe8; } .print-icon:hover { background: rgba(0, 207, 232, 0.1); border-color: rgba(0, 207, 232, 0.3); }
+        .edit-icon { color: var(--primary-main); } .edit-icon:hover { background: rgba(192, 38, 92, 0.1); border-color: rgba(192, 38, 92, 0.3); }
+        .users-icon { color: #28c76f; } .users-icon:hover { background: rgba(40, 199, 111, 0.1); border-color: rgba(40, 199, 111, 0.3); }
+
+        .badge { display: inline-block; padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+        .badge-grade { background: rgba(0, 207, 232, 0.1); border: 1px solid rgba(0, 207, 232, 0.2); color: #00cfe8; }
+        .badge-group { background: rgba(192, 38, 92, 0.1); border: 1px solid rgba(192, 38, 92, 0.2); color: #D62A67; }
+        .badge-note-ro { background: rgba(255, 159, 67, 0.12); border: 1px solid rgba(255, 159, 67, 0.45); color: #ff9f43; max-width: 100%; white-space: normal; word-break: break-word; line-height: 1.4; }
+
+        .note-input { width: 90%; padding: 8px; border-radius: 8px; font-size: 12px; font-family: 'Cairo', sans-serif; outline: none; text-align: center; transition: all 0.3s ease; font-weight: 700; }
+        .note-empty { background: transparent; border: 1px dashed var(--glass-border); color: var(--text-muted); }
+        .note-empty::placeholder { color: rgba(166, 152, 156, 0.5); }
+        .note-empty:focus { border-color: var(--primary-main); background: var(--glass-bg); }
+        .note-filled { background: rgba(255, 159, 67, 0.1); border: 1px solid #ff9f43; color: #ff9f43; }
+
+        .inline-edit-input { background: transparent; border: 1px dashed transparent; font-family: monospace; font-weight: bold; font-size: 13px; text-align: center; width: 98px; outline: none; transition: 0.3s; border-radius: 6px; padding: 6px 2px; color: var(--text-main); }
+        .inline-edit-input:focus, .inline-edit-input:hover { border-color: var(--text-muted); background: var(--glass-bg); }
+        .phone-input { color: #00cfe8; } .parent-input { color: #ff9f43; }
+
+        .toast { position: fixed; bottom: 30px; left: 30px; background: rgba(26, 14, 18, 0.95); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); color: #fff; padding: 15px 25px; border-radius: 10px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); z-index: 9999999; display: flex; align-items: center; gap: 10px; font-family: 'Cairo', sans-serif; }
+
+        .custom-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 5, 8, 0.88); z-index: 99999; justify-content: center; align-items: center; backdrop-filter: blur(8px); padding: 12px; box-sizing: border-box; }
+        .modal-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 28px; width: 96%; max-width: 960px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85); max-height: 90vh; overflow-y: auto; font-family: 'Cairo', sans-serif; }
+        .modal-box-small { max-width: 500px !important; }
+
+        .student-list-header { display: grid; grid-template-columns: 75px 110px 115px 1.2fr 1.1fr 125px 95px; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--glass-border); color: var(--text-muted); font-weight: 800; font-size: 13px; align-items: center; position: sticky; top: -5px; background: var(--panel-bg); z-index: 10; margin: -5px -5px 10px -5px; border-radius: 10px 10px 0 0; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); min-width: 760px; }
+        .student-list-item { display: grid; grid-template-columns: 75px 110px 115px 1.2fr 1.1fr 125px 95px; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--glass-border); color: var(--text-main); align-items: center; text-align: right; transition: 0.2s; min-width: 760px; }
+        .student-list-item:hover { background-color: var(--glass-bg); }
+
+        .toggle-switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+        .toggle-switch input { display: none; }
+        .slider { width: 36px; height: 20px; background-color: #ff4c51; border-radius: 20px; position: relative; transition: 0.3s; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3); }
+        .slider::before { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: white; top: 2px; left: 2px; transition: 0.3s; }
+        input:checked + .slider { background-color: #28c76f; }
+        input:checked + .slider::before { transform: translateX(16px); }
+
+        .stat-card { flex: 1; min-width: 110px; padding: 14px 10px; border-radius: 10px; transition: 0.3s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .transfer-btn { width: 100%; padding: 14px; border: none; border-radius: 10px; cursor: pointer; font-weight: 800; font-family: 'Cairo'; font-size: 15px; margin-bottom: 10px; transition: 0.3s; }
+
+        .audit-bar {
+            display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            background: rgba(255, 255, 255, 0.02); padding: 10px 15px; border-radius: 10px; border: 1px solid var(--glass-border);
+        }
+        .filter-pill {
+            padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+            border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-muted);
+            font-family: 'Cairo'; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .filter-pill:hover { color: var(--text-main); border-color: rgba(255, 255, 255, 0.2); }
+        .filter-pill.active { background: rgba(192, 38, 92, 0.15); color: var(--primary-main); border-color: var(--primary-main); }
+        .filter-pill.warn-pill.active { background: rgba(255, 159, 67, 0.15); color: #ff9f43; border-color: #ff9f43; }
+        .filter-pill.info-pill.active { background: rgba(0, 207, 232, 0.15); color: #00cfe8; border-color: #00cfe8; }
+        .filter-pill.danger-pill.active { background: rgba(255, 76, 81, 0.18); color: #ff4c51; border-color: #ff4c51; }
+        .filter-pill.success-pill.active { background: rgba(40, 199, 111, 0.18); color: #28c76f; border-color: #28c76f; }
+
+        .missing-codes-drawer {
+            display: none; background: rgba(0, 207, 232, 0.05); border: 1px dashed rgba(0, 207, 232, 0.3);
+            border-radius: 10px; padding: 15px; margin-bottom: 15px; text-align: right;
+        }
+        .missing-code-badge {
+            display: inline-block; background: rgba(0, 207, 232, 0.12); color: #00cfe8;
+            border: 1px solid rgba(0, 207, 232, 0.3); padding: 4px 10px; border-radius: 6px;
+            font-family: monospace; font-weight: bold; font-size: 13px; margin: 4px; cursor: pointer; transition: 0.2s;
+        }
+        .missing-code-badge:hover { background: #00cfe8; color: #000; transform: translateY(-2px); }
+        .btn-quick-code {
+            background: rgba(255, 159, 67, 0.15); color: #ff9f43; border: 1px solid rgba(255, 159, 67, 0.4);
+            padding: 3px 8px; border-radius: 6px; font-size: 11px; font-family: 'Cairo'; font-weight: 800; cursor: pointer; transition: 0.2s;
+        }
+        .btn-quick-code:hover { background: #ff9f43; color: #000; }
+
+        .dropout-box {
+            background: rgba(255, 76, 81, 0.07); border: 1px solid rgba(255, 76, 81, 0.35);
+            border-radius: 12px; padding: 15px; margin-bottom: 18px; text-align: right;
+            box-shadow: 0 0 20px rgba(255, 76, 81, 0.12);
+        }
+        .warning-streak-box {
+            background: rgba(255, 159, 67, 0.06); border: 1px solid rgba(255, 159, 67, 0.3);
+            border-radius: 12px; padding: 12px 15px; margin-bottom: 18px; text-align: right;
+        }
+        .dropout-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); gap: 10px; flex-wrap: wrap;
+        }
+        .dropout-item:last-child { border-bottom: none; }
+        .btn-remove-dropout {
+            background: rgba(255, 76, 81, 0.2); color: #ff4c51; border: 1px solid rgba(255, 76, 81, 0.5);
+            padding: 5px 12px; border-radius: 7px; font-family: 'Cairo'; font-size: 12px; font-weight: 800;
+            cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 4px;
+        }
+        .btn-remove-dropout:hover { background: #ff4c51; color: #fff; }
+
+        /* === شاشة الأرشيف === */
+        .archive-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+            text-align: right;
+        }
+        .archive-table-wrap {
+            max-height: 400px;
+            overflow: auto;
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.25);
+        }
+        .archive-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+            font-size: 13px;
+        }
+        .archive-table th {
+            position: sticky;
+            top: 0;
+            background: #121216;
+            color: var(--text-muted);
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--glass-border);
+            font-weight: 800;
+            text-align: center;
+        }
+        .archive-table td {
+            padding: 11px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            text-align: center;
+            font-weight: 600;
+        }
+        .archive-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    </style>
+</head>
+<body>
+
+<!-- ==================== شاشة تسجيل الدخول ==================== -->
+<div id="auth-screen">
+    <div class="auth-card">
+        <div class="auth-logo"><i class='bx bxs-graduation'></i></div>
+        <h2>سيستم صنايع الأونلاين</h2>
+        <p>سجّل دخولك لمتابعة الحضور، الغياب، والأرشيف اليومي</p>
+        <div id="auth-error" class="auth-error"></div>
+        <form id="login-form">
+            <div class="auth-field">
+                <label>اسم المستخدم</label>
+                <input type="text" id="login-email" placeholder="مثال: admin" required autocomplete="username">
+            </div>
+            <div class="auth-field">
+                <label>كلمة المرور</label>
+                <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            <button type="submit" id="btn-login-submit" class="btn-print" style="width: 100%; margin-top: 8px;">
+                <i class='bx bx-log-in-circle' style="font-size: 20px;"></i> دخول للسيستم
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ==================== واجهة السيستم الرئيسية ==================== -->
+<div class="main-container" id="app-container">
+    <div class="top-banner">
+        <div class="top-banner-right">
+            <h2>
+                <span>سيستم صنايع - الحضور والغياب</span>
+                <span id="role-badge" class="role-badge"></span>
+            </h2>
+            <p style="margin-bottom: 5px;">
+                تاريخ اليوم: <span id="today-date-display" style="color: #28c76f; font-weight: 800;"></span>
+                <span style="margin: 0 8px; color: var(--border-color);">|</span>
+                المجموعات المفتوحة: <span id="active-groups-display" style="color: #00cfe8; font-weight: bold;">لم يتم فتح أي مجموعة</span>
+            </p>
+            <p id="active-group-stats" style="margin: 0; font-size: 13px; font-weight: 800; display: none;">
+                👥 إجمالي المقيدين هنا: <span id="open-group-total" style="color: #28c76f; margin-right: 4px; font-size: 15px;">0</span>
+                <span style="margin: 0 10px; color: var(--border-color);">|</span>
+                <span style="color: #ff9f43;">✨ جدد: <span id="open-group-new" style="font-size: 15px;">0</span></span>
+            </p>
+        </div>
+        <div class="top-banner-left">
+            <span id="em-count" style="margin-right: 10px;" title="عدد الحضور المعروض">0</span>
+            <span style="margin-right: 4px; opacity: 0.9; text-shadow: 0 0 10px var(--primary-glow);"><i class='bx bxs-user-detail'></i></span>
+            <button onclick="toggleLightMode()" style="background: none; border: none; font-size: 22px; cursor: pointer; margin-right: 10px; color: var(--text-muted); transition: 0.3s;" title="الوضع الفاتح / المظلم"><i class='bx bx-moon'></i></button>
+            <button onclick="logoutUser()" class="btn-action" style="color: #ff4c51; border-color: rgba(255,76,81,0.35);" title="تسجيل الخروج">
+                <i class='bx bx-log-out'></i> خروج
+            </button>
+        </div>
+    </div>
+
+    <div class="settings-bar">
+        <div style="display:flex; align-items:center; gap: 15px; flex-wrap: wrap;">
+            <span id="db-status">📚 إجمالي الطلاب: <strong style="color:#28c76f; font-size: 16px;">0</strong></span>
+            <span id="sync-indicator" style="font-size: 12px; font-weight: 700; color: #28c76f;">
+                <i class='bx bx-cloud-check' style="font-size: 17px; vertical-align: middle;"></i> متصل أونلاين
+            </span>
+        </div>
+
+        <div class="settings-btns">
+            <!-- أزرار متاحة للأدمن والأسيستانت -->
+            <button class="btn-action btn-archive" onclick="openArchiveModal()">
+                <i class='bx bx-calendar-event'></i> الأرشيف اليومي
+            </button>
+            <button class="btn-action" id="btn-show-students" style="color: #fff; border-color: rgba(255,255,255,0.2);">
+                <i class='bx bx-list-ul'></i> قائمة الطلاب
+            </button>
+            <button class="btn-action" id="btn-export" onclick="triggerExportFlow()">
+                <i class='bx bx-bar-chart-alt-2'></i> تصدير حضور اليوم
+            </button>
+
+            <!-- أزرار للأدمن فقط -->
+            <button class="btn-action admin-only" id="btn-toggle-groups"><i class='bx bx-cog'></i> فتح مجموعة</button>
+            <button class="btn-action btn-close-session admin-only" id="btn-close-session" title="الإحصائيات، تقفيل الغياب، حفظ الأرشيف وتصفير العداد"><i class='bx bx-check-double'></i> تقفيل الحصة</button>
+            <label class="toggle-switch admin-only" title="اختصار: Ctrl+Alt+Space">
+                <input type="checkbox" id="print-toggle" checked onchange="togglePrintStatus()">
+                <span class="slider"></span>
+                الطباعة
+            </label>
+            <label class="btn-action admin-only" style="color: #ff9f43; border-color: rgba(255,159,67,0.3); cursor: pointer;" title="رفع شيت إكسيل لتسجيل الحضور للمجموعة المفتوحة">
+                <i class='bx bx-calendar-check'></i> حضور بالإكسيل
+                <input type="file" id="upload-attendance-excel" accept=".xlsx, .xls, .csv" style="display:none;">
+            </label>
+            <button class="btn-action admin-only" onclick="document.getElementById('groups-manage-modal').style.display='flex'" style="color: var(--primary-main); border-color: rgba(192, 38, 92,0.3);"><i class='bx bx-folder'></i> المجموعات</button>
+            <label class="btn-action admin-only" title="ترتيب الأعمدة: كود، اسم، تليفون الطالب، تليفون ولي الأمر">
+                <i class='bx bx-upload'></i> رفع شيت الطلاب
+                <input type="file" id="upload-excel" accept=".xlsx, .xls, .csv" style="display:none;">
+            </label>
+            <button class="btn-action admin-only" id="btn-export-new"><i class='bx bx-star'></i> تصدير الجدد</button>
+            <button class="btn-action admin-only" onclick="backupSystemData()" style="color: #00cfe8; border-color: rgba(0,207,232,0.3);"><i class='bx bx-save'></i> نسخة احتياطية</button>
+            <label class="btn-action admin-only" style="color: #9e95f5; border-color: rgba(158,149,245,0.3); cursor: pointer;" title="استيراد نسخة الأوفلاين أو نسخة سابقة">
+                <i class='bx bx-import'></i> استيراد نسخة
+                <input type="file" id="import-backup-file" accept=".json" style="display:none;" onchange="importBackupData(event)">
+            </label>
+            <button class="btn-action admin-only" id="btn-clear" onclick="document.getElementById('clear-modal').style.display='flex'" style="color: #ff4c51; border-color: rgba(255,76,81,0.3);"><i class='bx bx-trash'></i> مسح السجل</button>
+            <button class="btn-action admin-only" onclick="factoryResetSystem()" style="background-color: rgba(255, 76, 81, 0.2); color: #ff4c51; border-color: #ff4c51; font-weight: 800;"><i class='bx bx-bomb'></i> ضبط المصنع</button>
+        </div>
+    </div>
+
+    <!-- لوحة المجموعات المفتوحة (أدمن فقط) -->
+    <div class="panel-box admin-only" id="groups-panel">
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom: 15px; font-weight: bold;"><i class='bx bx-folder-open'></i> المجموعات المفتوحة حالياً للحضور (ابحث لإضافة مجموعة):</div>
+        <div class="input-with-icon" style="margin-bottom: 15px;">
+            <input type="text" id="search-active-groups" list="groups-datalist" placeholder="اكتب اسم المجموعة لفتحها...">
+            <datalist id="groups-datalist"></datalist>
+            <i class='bx bx-search main-icon'></i>
+        </div>
+        <div id="active-groups-container" style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; border: 1px solid var(--glass-border); min-height: 40px;"></div>
+    </div>
+
+    <!-- فورم تسجيل الحضور (أدمن فقط) -->
+    <div class="form-section admin-only">
+        <div class="form-row">
+            <div class="input-group" style="flex: 0.7;">
+                <label>
+                    <span>كود الطالب <small id="next-code-hint" style="color: #28c76f; font-size: 11px;"></small></span>
+                </label>
+                <div class="input-with-icon">
+                    <input type="text" id="em-code" list="codes-list" placeholder="تلقائي للجديد..." maxlength="4" style="padding-left: 70px;">
+                    <i class='bx bx-id-card main-icon'></i>
+                    <button type="button" class="btn-auto-code" onclick="fillNextAutoCode()" title="توليد آخر كود + 1 تلقائياً">
+                        <i class='bx bxs-magic-wand'></i> تلقائي
+                    </button>
+                </div>
+                <datalist id="codes-list"></datalist>
+            </div>
+
+            <div class="input-group" style="flex: 1.5;">
+                <label><span>اسم الطالب (بحث أو جديد) <span class="req">*</span></span></label>
+                <div class="input-with-icon">
+                    <input type="text" id="em-name" list="students-list" placeholder="اكتب الاسم (سيتم تكويد الجديد تلقائياً)...">
+                    <i class='bx bx-user main-icon'></i>
+                </div>
+                <datalist id="students-list"></datalist>
+            </div>
+
+            <div class="input-group">
+                <label>تليفون الطالب</label>
+                <div class="input-with-icon">
+                    <input type="text" id="em-phone" list="phones-list" placeholder="التليفون">
+                    <i class='bx bx-phone main-icon'></i>
+                </div>
+                <datalist id="phones-list"></datalist>
+            </div>
+
+            <div class="input-group">
+                <label>تليفون ولي الأمر</label>
+                <div class="input-with-icon">
+                    <input type="text" id="em-parent-phone" placeholder="ولي الأمر">
+                    <i class='bx bx-phone-call main-icon'></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-row" style="margin-top: 10px; margin-bottom: 0;">
+            <div class="input-group" style="flex: 1;">
+                <button class="btn-print" id="btn-print" style="width: 100%;"><i class='bx bx-check-circle' style="font-size: 20px;"></i> تسجيل الحضور والحفظ أونلاين</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول سجل حضور اليوم -->
+    <div class="table-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 10px 20px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="margin: 0; font-size: 16px; color: var(--text-main); font-weight: 800;">
+                <i class='bx bx-history' style="color: var(--primary-main)"></i> سجل حضور اليوم (محفوظ تلقائياً بالأرشيف)
+            </h3>
+            <div style="display:flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="search-today-log" placeholder="بحث سريع في حضور اليوم..." onkeyup="updateUI()" style="padding: 10px 14px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; font-size: 13px; outline: none; min-width: 210px;">
+                <select id="filter-group-select" class="filter-select" style="padding: 10px 14px; border-radius: 8px; max-width: 250px;">
+                    <option value="all">عرض كل المجموعات</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-header-row">
+            <div style="color:var(--primary-main);">الكود</div>
+            <div style="color:#00cfe8;">تليفون الطالب</div>
+            <div style="color:#ff9f43;">ولي الأمر</div>
+            <div style="text-align: right;">اسم الطالب</div>
+            <div>الصف</div>
+            <div>المجموعة</div>
+            <div>الملاحظة</div>
+            <div>الوقت</div>
+            <div class="admin-only">خيارات</div>
+        </div>
+        <div class="history-list" id="history-list"></div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- شاشة الأرشيف التلقائي اليومي (للأدمن والأسيستانت) -->
+<!-- ============================================== -->
+<div id="archive-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 1050px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0; color:#fff; font-size:20px;">
+                <i class='bx bx-calendar-event' style="color:#00cfe8;"></i> الأرشيف التلقائي للحضور والغياب والملاحظات
+            </h3>
+            <button onclick="document.getElementById('archive-modal').style.display='none'" class="btn-action" style="color:#ff4c51; border-color:rgba(255,76,81,0.35);"><i class='bx bx-x'></i> إغلاق</button>
+        </div>
+
+        <div class="archive-controls">
+            <div>
+                <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px;">اختر من الأيام المحفوظة:</label>
+                <select id="archive-saved-dates" class="filter-select" style="padding:10px 12px;" onchange="onArchiveDropdownChange()"></select>
+            </div>
+            <div>
+                <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px;">أو اختر أي تاريخ من النتيجة:</label>
+                <input type="date" id="archive-date-picker" class="filter-select" style="padding:10px 12px; text-align:center;" onchange="onArchiveDatePickerChange()">
+            </div>
+            <div>
+                <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px;">فلتر بالمجموعة:</label>
+                <select id="archive-group-filter" class="filter-select" style="padding:10px 12px;" onchange="renderArchiveView()">
+                    <option value="all">كل المجموعات</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px;">بحث (اسم / كود / تليفون / ملاحظة):</label>
+                <input type="text" id="archive-search" placeholder="ابحث في سجل اليوم..." onkeyup="renderArchiveView()" class="filter-select" style="padding:10px 12px;">
+            </div>
+        </div>
+
+        <!-- إحصائيات اليوم المختار -->
+        <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+            <div class="stat-card" style="background:rgba(40,199,111,0.1); border:1px solid rgba(40,199,111,0.3);">
+                <div style="font-size:22px; font-weight:800; color:#28c76f;" id="arch-stat-attended">0</div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">إجمالي الحضور</div>
+            </div>
+            <div class="stat-card" style="background:rgba(255,76,81,0.1); border:1px solid rgba(255,76,81,0.3);">
+                <div style="font-size:22px; font-weight:800; color:#ff4c51;" id="arch-stat-absent">0</div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">إجمالي الغياب</div>
+            </div>
+            <div class="stat-card" style="background:rgba(255,159,67,0.1); border:1px solid rgba(255,159,67,0.3);">
+                <div style="font-size:22px; font-weight:800; color:#ff9f43;" id="arch-stat-notes">0</div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">طلاب مسجل لهم ملاحظات</div>
+            </div>
+        </div>
+
+        <!-- تبويبات الحاضرين والغائبين -->
+        <div class="audit-bar" style="margin-bottom:12px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="filter-pill success-pill active" id="arch-tab-attended" onclick="setArchiveTab('attended')">
+                    <i class='bx bx-check-circle'></i> الحاضرين (<span id="arch-tab-att-count">0</span>)
+                </button>
+                <button class="filter-pill danger-pill" id="arch-tab-absent" onclick="setArchiveTab('absent')">
+                    <i class='bx bx-user-x'></i> الغائبين (<span id="arch-tab-abs-count">0</span>)
+                </button>
+            </div>
+            <button onclick="exportCurrentArchiveCSV()" class="btn-action" style="color:#00cfe8; border-color:rgba(0,207,232,0.35);">
+                <i class='bx bx-download'></i> تصدير هذا الكشف (Excel)
+            </button>
+        </div>
+
+        <div class="archive-table-wrap" id="archive-table-container"></div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- باقي شاشات الإدارة (Modals) -->
+<!-- ============================================== -->
+<div id="transfer-modal" class="custom-modal">
+    <div class="modal-box modal-box-small">
+        <h3 style="color: #ff9f43; margin-top: 0;"><i class='bx bx-transfer'></i> تأكيد الحضور في مجموعة أخرى</h3>
+        <p style="color:var(--text-main); font-size: 15px; font-weight: 800; margin-bottom: 5px;">الطالب: <span id="transfer-student-name" style="color: #fff;"></span></p>
+        <p style="color:var(--text-muted); font-size: 13px; font-weight: 600; margin-bottom: 25px;">مسجل أساساً في: <span id="transfer-student-old-groups" style="color: #00cfe8;"></span></p>
+        <button class="transfer-btn" onclick="confirmMakeup()" style="background: rgba(0, 207, 232, 0.1); color: #00cfe8; border: 1px solid rgba(0, 207, 232, 0.3);">
+            <i class='bx bx-time'></i> حضور تعويض (هيتحسب حضوره النهارده بس)
+        </button>
+        <button class="transfer-btn" onclick="confirmTransfer()" style="background: rgba(40, 199, 111, 0.1); color: #28c76f; border: 1px solid rgba(40, 199, 111, 0.3);">
+            <i class='bx bx-move'></i> نقل دائم (تثبيته في مجموعة النهارده وإلغاء القديم)
+        </button>
+        <button class="transfer-btn" onclick="document.getElementById('transfer-modal').style.display='none'; document.getElementById('em-code').focus();" style="background: var(--glass-bg); color: var(--text-main); border: 1px solid var(--glass-border); margin-bottom: 0;">إلغاء</button>
+    </div>
+</div>
+
+<div id="groups-manage-modal" class="custom-modal">
+    <div class="modal-box modal-box-small">
+        <h3 style="margin-top: 0; color: #fff;"><i class='bx bx-folder' style="color: var(--primary-main)"></i> إدارة المجموعات والطلاب</h3>
+        <p style="color:var(--text-muted); font-size: 13px; font-weight: 600; margin-bottom: 20px;">أضف المجموعات وتحكم في مقيديها من هنا.</p>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <select id="new-group-stage" class="filter-select" style="flex:1; padding: 12px;">
+                <option value="أولى صنايع">أولى صنايع</option>
+                <option value="تانية صنايع">تانية صنايع</option>
+                <option value="تالتة صنايع">تالتة صنايع</option>
+            </select>
+            <input type="text" id="new-group-input" placeholder="اسم المجموعة (مثال: السبت 4م)..." style="flex:2; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none;">
+            <button onclick="addSavedGroup()" style="flex:1; padding:12px; background:var(--primary-main); color:#fff; border:none; border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer;"><i class='bx bx-plus'></i> إضافة</button>
+        </div>
+        <div id="saved-groups-list" style="max-height: 250px; overflow-y: auto; text-align: right; border: 1px solid var(--glass-border); border-radius: 8px; padding: 5px; margin-bottom: 20px; background: rgba(0,0,0,0.2);"></div>
+        <button onclick="document.getElementById('groups-manage-modal').style.display='none'" style="width: 100%; padding: 12px; background:var(--glass-bg); color:var(--text-main); font-family: 'Cairo'; font-weight: 700; border:1px solid var(--glass-border); border-radius:8px; cursor:pointer;">إغلاق</button>
+    </div>
+</div>
+
+<div id="group-students-modal" class="custom-modal" style="z-index: 100000;">
+    <div class="modal-box">
+        <h3 style="margin-top: 0; color: #fff;"><i class='bx bx-group' style="color: #28c76f"></i> طلاب مجموعة: <span id="manage-group-name" style="color: var(--primary-main);"></span></h3>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <input type="text" id="add-student-to-group-input" list="all-students-datalist" placeholder="ابحث باسم الطالب لإضافته للمجموعة..." style="flex: 2; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none;">
+            <datalist id="all-students-datalist"></datalist>
+            <button onclick="addSpecificStudentToGroup()" style="flex: 0.8; padding:12px; background: rgba(40, 199, 111, 0.1); color:#28c76f; border:1px solid rgba(40, 199, 111, 0.3); border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer;"><i class='bx bx-user-plus'></i> إضافة</button>
+        </div>
+        <label style="width: 100%; padding: 12px; background:rgba(255, 159, 67, 0.1); color:#ff9f43; border:1px solid rgba(255, 159, 67, 0.3); border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer; display:block; text-align:center; margin-bottom: 10px; box-sizing: border-box;">
+            <i class='bx bx-upload'></i> إضافة طلاب للمجموعة من إكسيل (الكود، الاسم)
+            <input type="file" accept=".xlsx, .xls, .csv" style="display:none;" onchange="uploadExcelToGroup(event)">
+        </label>
+        <button onclick="addAllStudentsToGroup()" style="width: 100%; padding: 12px; background:rgba(0, 207, 232, 0.1); color:#00cfe8; border:1px solid rgba(0, 207, 232, 0.3); border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer; margin-bottom: 10px;"><i class='bx bx-list-check'></i> إضافة كل طلاب السيستم لهذه المجموعة</button>
+        <button onclick="removeAllStudentsFromGroup()" style="width: 100%; padding: 12px; background:rgba(255, 76, 81, 0.1); color:#ff4c51; border:1px solid rgba(255, 76, 81, 0.3); border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer; margin-bottom: 20px;"><i class='bx bx-user-x'></i> تفريغ المجموعة</button>
+        <div id="group-students-list-container" style="max-height: 250px; overflow-y: auto; text-align: right; border: 1px solid var(--glass-border); border-radius: 8px; padding: 10px; background: rgba(0,0,0,0.2);"></div>
+        <button onclick="document.getElementById('group-students-modal').style.display='none'" style="margin-top:20px; width: 100%; padding: 12px; background:var(--glass-bg); color:var(--text-main); font-family: 'Cairo'; font-weight: 700; border:1px solid var(--glass-border); border-radius:8px; cursor:pointer;">رجوع للمجموعات</button>
+    </div>
+</div>
+
+<!-- شاشة تقفيل الحصة (أدمن فقط) -->
+<div id="dashboard-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 680px;">
+        <h3 style="margin-top: 0; color: #fff; font-size: 22px;"><i class='bx bx-bar-chart-alt-2' style="color: #28c76f; font-size: 26px; vertical-align: middle;"></i> تقفيل الغياب والحصة</h3>
+        <p id="dashboard-group-name" style="color:var(--text-muted); margin-bottom: 20px; font-weight: 700; font-size: 15px;"></p>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+            <div class="stat-card" style="background: rgba(0,207,232,0.1); border: 1px solid rgba(0,207,232,0.3);">
+                <div style="font-size: 24px; font-weight: 800; color: #00cfe8;" id="dash-assigned">0</div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 5px;">مقيد بالمجموعة</div>
+            </div>
+            <div class="stat-card" style="background: rgba(40,199,111,0.1); border: 1px solid rgba(40,199,111,0.3);">
+                <div style="font-size: 24px; font-weight: 800; color: #28c76f;" id="dash-attended">0</div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 5px;">إجمالي الحضور</div>
+            </div>
+            <div class="stat-card" style="background: rgba(255, 159, 67, 0.1); border: 1px solid rgba(255, 159, 67, 0.3);">
+                <div style="font-size: 24px; font-weight: 800; color: #ff9f43;" id="dash-absent">0</div>
+                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 5px;">الغياب الصافي</div>
+            </div>
+            <div class="stat-card" style="background: rgba(255, 76, 81, 0.15); border: 1px solid rgba(255, 76, 81, 0.4);">
+                <div style="font-size: 24px; font-weight: 800; color: #ff4c51;" id="dash-dropouts">0</div>
+                <div style="font-size: 12px; font-weight: 700; color: #ff4c51; margin-top: 5px;">🚨 منقطعين (3+ حصص)</div>
+            </div>
+        </div>
+
+        <div id="dropouts-alert-container"></div>
+
+        <button id="btn-export-absentees" onclick="exportAbsentees()" style="display:none; width: 100%; margin-bottom: 20px; padding: 13px; background: rgba(255, 76, 81, 0.12); color: #ff4c51; border: 1px solid rgba(255, 76, 81, 0.35); border-radius: 10px; font-family: 'Cairo'; font-weight: 800; font-size: 14px; cursor: pointer;">
+            <i class='bx bx-download'></i> تحميل شيت الغياب بالتفصيل وعدد الحصص المتتالية (Excel)
+        </button>
+
+        <div style="text-align: right; margin-bottom: 20px; background: var(--glass-bg); padding: 15px; border-radius: 10px; border: 1px solid var(--glass-border);">
+            <label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 8px; text-align: center;">أدخل الرقم السري للتقفيل وحفظ الغياب في الأرشيف <span style="color: #ff4c51">*</span></label>
+            <input type="password" id="close-session-password" placeholder="••••" maxlength="4" style="width: 100%; padding: 12px; border-radius: 8px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); color: #fff; font-family: 'Cairo'; outline: none; box-sizing: border-box; text-align: center; letter-spacing: 8px; font-size: 20px; font-weight: bold;">
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <button onclick="executeCloseSession()" style="flex:2; padding:14px; background:linear-gradient(135deg, #28c76f, #20a05a); color:#fff; border:none; border-radius:10px; font-weight:800; font-family: 'Cairo'; cursor:pointer; font-size: 15px;"><i class='bx bx-check-double'></i> تأكيد التقفيل وحفظ بالأرشيف</button>
+            <button onclick="document.getElementById('dashboard-modal').style.display='none'" style="flex:1; padding:14px; background:var(--glass-bg); color:var(--text-main); border:1px solid var(--glass-border); border-radius:10px; font-weight:800; font-family: 'Cairo'; cursor:pointer;">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- شاشة قائمة الطلاب (متاحة للأسيستانت مع صلاحية حذف طالب فقط) -->
+<div id="students-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 1020px;">
+        <h3 style="margin-top: 0; color: #fff;"><i class='bx bx-list-ul' style="color: var(--primary-main)"></i> قائمة الطلاب المسجلين بالقاعدة</h3>
+
+        <div class="audit-bar">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="filter-pill active" id="pill-all" onclick="setStudentFilter('all')">
+                    <i class='bx bx-group'></i> الكل (<span id="count-all-students">0</span>)
+                </button>
+                <button class="filter-pill danger-pill" id="pill-dropouts" onclick="setStudentFilter('dropouts')">
+                    <i class='bx bx-user-x'></i> غياب متكرر / منقطعين (<span id="count-dropout-students">0</span>)
+                </button>
+                <button class="filter-pill warn-pill" id="pill-uncoded" onclick="setStudentFilter('uncoded')">
+                    <i class='bx bx-error-alt'></i> طلاب بدون كود (<span id="count-uncoded-students">0</span>)
+                </button>
+                <button class="filter-pill info-pill" id="pill-missing-codes" onclick="toggleMissingCodesDrawer()">
+                    <i class='bx bx-radar'></i> أكواد فـ النص مش مفعلة (<span id="count-missing-codes">0</span>)
+                </button>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 700;">
+                آخر كود مسجل: <strong id="max-code-display" style="color: #28c76f; font-family: monospace; font-size: 14px;">0000</strong>
+            </div>
+        </div>
+
+        <div id="missing-codes-drawer" class="missing-codes-drawer">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-size: 13px; font-weight: 800; color: #00cfe8;"><i class='bx bx-info-circle'></i> الأكواد غير المفعلة في النص:</span>
+                <button onclick="document.getElementById('missing-codes-drawer').style.display='none'" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;"><i class='bx bx-x'></i></button>
+            </div>
+            <div id="missing-codes-list" style="max-height: 130px; overflow-y: auto;"></div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="text" id="search-student-modal" placeholder="ابحث بالكود، الاسم، التليفون، أو الملاحظة..." style="padding: 12px 14px; flex: 1; min-width: 220px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-family: 'Cairo'; font-weight: 600; outline: none;" onkeyup="renderStudentsList()">
+            <button id="btn-code-all-uncoded" class="admin-only" onclick="autoCodeAllUncodedStudents()" style="display: none; padding: 0 18px; border-radius: 10px; background: linear-gradient(135deg, #ff9f43, #ff7f00); color: #fff; font-family: 'Cairo'; font-weight: 800; border: none; cursor: pointer;">
+                <i class='bx bxs-magic-wand'></i> تكويد الكل تلقائياً
+            </button>
+            <button id="btn-delete-all-uncoded" class="admin-only" onclick="deleteAllUncodedStudents()" style="display: none; padding: 0 18px; border-radius: 10px; background: rgba(255, 76, 81, 0.15); color: #ff4c51; border: 1px solid rgba(255, 76, 81, 0.4); font-family: 'Cairo'; font-weight: 800; cursor: pointer;">
+                <i class='bx bx-trash'></i> مسح غير المكودين
+            </button>
+        </div>
+
+        <div id="students-list-container" style="max-height: 380px; overflow: auto; text-align: right; border: 1px solid var(--glass-border); border-radius: 10px; padding: 5px; margin-bottom: 20px; font-weight: 600; background: rgba(0,0,0,0.2);"></div>
+
+        <div style="display:flex; flex-wrap: wrap; gap:10px; margin-bottom:10px;">
+            <button class="admin-only" onclick="recoverFromLog()" style="flex:1; min-width: 28%; padding:13px; background:rgba(192, 38, 92, 0.1); color:#D62A67; font-weight:800; font-family: 'Cairo'; border:1px solid rgba(192, 38, 92, 0.3); border-radius:10px; cursor:pointer;"><i class='bx bx-cloud-download'></i> استرجاع من اليوم</button>
+            <button class="admin-only" onclick="removeDuplicates()" style="flex:1; min-width: 28%; padding:13px; background:rgba(40, 199, 111, 0.1); color:#28c76f; font-weight:800; font-family: 'Cairo'; border:1px solid rgba(40, 199, 111, 0.3); border-radius:10px; cursor:pointer;"><i class='bx bx-merge'></i> تنظيف التكرار 🧹</button>
+            <button onclick="exportAllStudents()" style="flex:1; min-width: 35%; padding:13px; background:rgba(255, 159, 67, 0.1); color:#ff9f43; font-weight:800; font-family: 'Cairo'; border:1px solid rgba(255,159,67,0.3); border-radius:10px; cursor:pointer;"><i class='bx bx-export'></i> تصدير كل الطلاب</button>
+            <button class="admin-only" onclick="deleteAllStudents()" style="flex:1; min-width: 35%; padding:13px; background:rgba(255, 76, 81, 0.1); color:#ff4c51; font-weight:800; font-family: 'Cairo'; border:1px solid rgba(255, 76, 81, 0.3); border-radius:10px; cursor:pointer;"><i class='bx bx-error'></i> تصفير القاعدة</button>
+        </div>
+        <button onclick="document.getElementById('students-modal').style.display='none'" style="padding:12px 20px; background:var(--glass-bg); color:var(--text-main); font-weight:700; font-family: 'Cairo'; border:1px solid var(--glass-border); border-radius:10px; cursor:pointer; width:100%;">إغلاق</button>
+    </div>
+</div>
+
+<!-- تعديل طالب (أدمن فقط) -->
+<div id="edit-student-modal" class="custom-modal" style="z-index: 100005;">
+    <div class="modal-box modal-box-small">
+        <h3 style="margin-top: 0; color: #fff;"><i class='bx bx-edit' style="color: var(--primary-main)"></i> تعديل بيانات الطالب</h3>
+        <input type="hidden" id="edit-original-id">
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; text-align: right;">
+            <div>
+                <label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>كود الطالب</span>
+                    <span onclick="document.getElementById('edit-code').value = getNextStudentCode()" style="color: #00cfe8; cursor: pointer; font-size: 12px;"><i class='bx bxs-magic-wand'></i> توليد كود جديد (+1)</span>
+                </label>
+                <input type="text" id="edit-code" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none; box-sizing: border-box;">
+            </div>
+            <div><label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 5px;">اسم الطالب <span style="color:var(--primary-main)">*</span></label><input type="text" id="edit-name" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none; box-sizing: border-box;"></div>
+            <div><label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 5px;">تليفون الطالب</label><input type="text" id="edit-phone" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none; box-sizing: border-box;"></div>
+            <div><label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 5px;">تليفون ولي الأمر</label><input type="text" id="edit-parent-phone" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none; box-sizing: border-box;"></div>
+            <div>
+                <label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 5px;">المجموعات (افصل بينهم بفاصلة)</label>
+                <input type="text" id="edit-groups" list="edit-groups-list" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); font-family: 'Cairo'; outline: none; box-sizing: border-box;">
+                <datalist id="edit-groups-list"></datalist>
+            </div>
+            <div>
+                <label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 5px;">الملاحظة المسجلة على الطالب</label>
+                <input type="text" id="edit-note" placeholder="اكتب ملاحظة..." style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: #ff9f43; font-family: 'Cairo'; font-weight: 700; outline: none; box-sizing: border-box;">
+            </div>
+            <div>
+                <label style="font-size: 13px; color: var(--text-muted); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>عدد الحصص الغائبها متتالية</span>
+                    <span onclick="document.getElementById('edit-absences').value = 0" style="color: #28c76f; cursor: pointer; font-size: 12px;"><i class='bx bx-reset'></i> تصفير الغياب</span>
+                </label>
+                <input type="number" id="edit-absences" min="0" style="width: 100%; padding: 12px; border-radius: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: #ff9f43; font-family: 'Cairo'; font-weight: 800; outline: none; box-sizing: border-box;">
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button onclick="saveStudentEdit()" style="flex:1; padding:12px; background:var(--primary-main); color:#fff; border:none; border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer;">حفظ التعديلات</button>
+            <button onclick="document.getElementById('edit-student-modal').style.display='none'" style="flex:1; padding:12px; background:var(--glass-bg); color:var(--text-main); border:1px solid var(--glass-border); border-radius:8px; font-weight:bold; font-family: 'Cairo'; cursor:pointer;">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مسح سجل اليوم (أدمن فقط) -->
+<div id="clear-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 400px;">
+        <h3 style="color: #ff4c51; margin-top: 0;"><i class='bx bx-trash'></i> خيارات المسح</h3>
+        <p style="color:var(--text-main); margin-bottom: 20px; font-weight: 600;">ما الذي تريد مسحه من سجل حضور اليوم؟</p>
+        <select id="clear-group-select" class="filter-select" style="width:100%; margin-bottom:20px;">
+            <option value="all">مسح كل حضور اليوم</option>
+        </select>
+        <button onclick="executeClear()" style="width: 100%; padding: 14px; background:#ff4c51; color:#fff; font-family: 'Cairo'; border:none; border-radius:10px; cursor:pointer; font-weight: 800; margin-bottom:10px;"><i class='bx bx-check'></i> تأكيد المسح</button>
+        <button onclick="document.getElementById('clear-modal').style.display='none'" style="width: 100%; padding: 12px; background:var(--glass-bg); color:var(--text-main); font-family: 'Cairo'; font-weight: 700; border:1px solid var(--glass-border); border-radius:10px; cursor:pointer;">إلغاء</button>
+    </div>
+</div>
+
+<!-- إعادة طباعة سريعة (أدمن فقط) -->
+<div id="reprint-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 400px;">
+        <h3 style="margin-top: 0; color: #fff;"><i class='bx bx-printer' style="color: var(--primary-main)"></i> إعادة طباعة سريعة</h3>
+        <p style="color:var(--text-muted); margin-bottom: 20px; font-weight: 600;">اكتب الكود، التليفون، أو الاسم لإعادة الطباعة:</p>
+        <input type="text" id="reprint-code-input" list="reprint-datalist" placeholder="ابحث هنا..." style="width: 90%; padding: 14px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); text-align: center; font-weight: 800; font-family: 'Cairo'; font-size: 16px; margin-bottom: 20px; outline: none;">
+        <datalist id="reprint-datalist"></datalist>
+        <button onclick="submitReprintShortcut()" style="width: 100%; padding: 14px; background:linear-gradient(135deg, var(--primary-main), #D62A67); color:#fff; font-family: 'Cairo'; border:none; border-radius:10px; cursor:pointer; font-weight: 800;"><i class='bx bx-printer'></i> اطبع الآن</button>
+        <button onclick="document.getElementById('reprint-modal').style.display='none'" style="width: 100%; padding: 12px; background:transparent; color:var(--text-muted); font-family: 'Cairo'; font-weight: 700; border:none; cursor:pointer; margin-top:10px;">إغلاق</button>
+    </div>
+</div>
+
+<!-- تصدير حضور اليوم -->
+<div id="export-modal" class="custom-modal">
+    <div class="modal-box" style="max-width: 400px;">
+        <h3 style="color: #00cfe8; margin-top: 0;"><i class='bx bx-export'></i> تصدير حضور اليوم</h3>
+        <p style="color:var(--text-main); margin-bottom: 20px; font-weight: 600;">اختر المجموعة اللي عايز تصدر حضورها:</p>
+        <select id="export-group-select" class="filter-select" style="width:100%; margin-bottom:20px;"></select>
+        <button onclick="executeExport()" style="width: 100%; padding: 14px; background:#00cfe8; color:#000; font-family: 'Cairo'; border:none; border-radius:10px; cursor:pointer; font-weight: 800; margin-bottom:10px;"><i class='bx bx-download'></i> تحميل ملف Excel</button>
+        <button onclick="document.getElementById('export-modal').style.display='none'" style="width: 100%; padding: 12px; background:var(--glass-bg); color:var(--text-main); font-family: 'Cairo'; font-weight: 700; border:1px solid var(--glass-border); border-radius:10px; cursor:pointer;">إلغاء</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // ==============================================
+    // إعدادات Firebase الخاصة بمشروع sanay3-system
+    // ==============================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyA_VajQOjDgVLNzOc8jq1lkc1jTHrOoRT8",
+        authDomain: "sanay3-system.firebaseapp.com",
+        databaseURL: "https://sanay3-system-default-rtdb.firebaseio.com",
+        projectId: "sanay3-system",
+        storageBucket: "sanay3-system.firebasestorage.app",
+        messagingSenderId: "605309281614",
+        appId: "1:605309281614:web:d0beb825e7e4dbfe1caa1f"
+    };
+
+    const ADMIN_UID = "SUVe2QHbynRDadrPkEo7WuNW8tq1";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // ==============================================
+    // متغيرات الحالة (متزامنة لحظياً من Firebase)
+    // ==============================================
+    let currentUser = null;
+    let isAdmin = false;
+    let unsubscribers = [];
+
+    let studentsMap = {};         // { id: studentObj }
+    let offlineDB = [];           // Array view of studentsMap
+    let groupsDBList = [];
+    let activeSessionGroups = [];
+    let studentNotes = {};        // { safeKey: noteText }
+    let archiveData = {};         // { 'YYYY-MM-DD': { attendance: {...}, absentees: {...} } }
+    let logHistory = [];          // Today's attendance list (sorted newest first)
+
+    // دوال التاريخ والمفاتيح الآمنة لـ Firebase
+    function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function formatArabicDateFromKey(dateKey) {
+        if (!dateKey) return "";
+        const parts = dateKey.split('-');
+        if (parts.length !== 3) return dateKey;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function safeKey(str) {
+        return String(str || "unknown").trim().replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    function makeId(prefix = "id") {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escHtml(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getStudentNote(studentOrRecord) {
+        if (!studentOrRecord) return "";
+        const keys = [
+            studentOrRecord.studentId,
+            studentOrRecord.id,
+            studentOrRecord.code,
+            studentOrRecord.phone,
+            studentOrRecord.name
+        ].filter(Boolean);
+        for (const k of keys) {
+            const sk = safeKey(k);
+            if (studentNotes[sk]) return studentNotes[sk];
+        }
+        return studentOrRecord.note || "";
+    }
+
+    function getNoteKeyForStudent(s) {
+        return safeKey(s.code || s.phone || s.name || s.id);
+    }
+
+    // الثيم والطباعة والصوت
+    let isLightMode = localStorage.getItem('sanay3LightMode') === 'true';
+    if (isLightMode) document.body.classList.add('light-mode');
+    window.toggleLightMode = function() {
+        isLightMode = !isLightMode;
+        document.body.classList.toggle('light-mode', isLightMode);
+        localStorage.setItem('sanay3LightMode', isLightMode);
+    };
+
+    let isPrintingEnabled = true;
+    window.togglePrintStatus = function() {
+        isPrintingEnabled = document.getElementById('print-toggle').checked;
+        showToast(isPrintingEnabled ? "🖨️ تم تفعيل الطباعة" : "🚫 تم إيقاف الطباعة", !isPrintingEnabled);
+    };
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+            } else {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.28);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.28);
+            }
+        } catch (e) {}
+    }
+
+    function showToast(msg, isError = false) {
+        if (isError) playSound('error');
+        const div = document.createElement('div');
+        div.className = 'toast';
+        const color = isError ? '#ff4c51' : '#28c76f';
+        div.innerHTML = isError
+            ? `<i class='bx bx-error-circle' style="font-size:22px; color:${color};"></i> ${escHtml(msg)}`
+            : `<i class='bx bx-check-circle' style="font-size:22px; color:${color};"></i> ${escHtml(msg)}`;
+        div.style.borderRight = `5px solid ${color}`;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 4200);
+    }
+
+    function requireAdmin() {
+        if (!isAdmin) {
+            showToast("⛔ هذه الصلاحية متاحة للأدمن فقط!", true);
+            return false;
+        }
+        return true;
+    }
+
+    const els = {
+        code: document.getElementById('em-code'),
+        name: document.getElementById('em-name'),
+        phone: document.getElementById('em-phone'),
+        parentPhone: document.getElementById('em-parent-phone'),
+        codeDatalist: document.getElementById('codes-list'),
+        nameDatalist: document.getElementById('students-list'),
+        phoneDatalist: document.getElementById('phones-list'),
+        status: document.getElementById('db-status'),
+        list: document.getElementById('history-list'),
+        count: document.getElementById('em-count'),
+        filterSelect: document.getElementById('filter-group-select'),
+        groupsDatalist: document.getElementById('groups-datalist')
+    };
+
+    // ==============================================
+    // تسجيل الدخول والمصادقة (Firebase Auth)
+    // ==============================================
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawUser = document.getElementById('login-email').value.trim().toLowerCase();
+        const email = rawUser.includes('@') ? rawUser : `${rawUser}@sanaye3.com`;        const password = document.getElementById('login-password').value;
+        const errBox = document.getElementById('auth-error');
+        const btn = document.getElementById('btn-login-submit');
+
+        errBox.style.display = 'none';
+        btn.disabled = true;
+        btn.innerHTML = `<i class='bx bx-loader-alt bx-spin'></i> جاري التحقق...`;
+
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+            errBox.style.display = 'block';
+            if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                errBox.innerText = "الإيميل أو كلمة المرور غير صحيحة!";
+            } else if (err.code === 'auth/api-key-not-valid') {
+                errBox.innerText = "مفتاح apiKey غير مطابق، تأكد من نسخه من إعدادات Firebase.";
+            } else {
+                errBox.innerText = `خطأ في تسجيل الدخول: ${err.message}`;
+            }
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i class='bx bx-log-in-circle' style="font-size: 20px;"></i> دخول للسيستم`;
+        }
+    });
+
+    window.logoutUser = async function() {
+        unsubscribers.forEach(u => u());
+        unsubscribers = [];
+        await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+        unsubscribers.forEach(u => u());
+        unsubscribers = [];
+
+        if (!user) {
+            currentUser = null;
+            isAdmin = false;
+            document.body.classList.remove('role-assistant');
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('auth-screen').style.display = 'flex';
+            return;
+        }
+
+        currentUser = user;
+        isAdmin = (user.uid === ADMIN_UID);
+
+        document.body.classList.toggle('role-assistant', !isAdmin);
+        const badge = document.getElementById('role-badge');
+        if (isAdmin) {
+            badge.className = 'role-badge admin';
+            badge.innerHTML = `<i class='bx bxs-crown'></i> أدمن (تحكم كامل)`;
+        } else {
+            badge.className = 'role-badge assistant';
+        }
+
+        document.getElementById('today-date-display').innerText = formatArabicDateFromKey(getTodayKey());
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+
+        startRealtimeListeners();
+        if (isAdmin) setTimeout(() => els.code.focus(), 200);
+    });
+
+    function startRealtimeListeners() {
+        const ind = document.getElementById('sync-indicator');
+        ind.innerHTML = `<i class='bx bx-loader-alt bx-spin'></i> جاري المزامنة...`;
+
+        const u1 = onValue(ref(db, 'students'), (snap) => {
+            const val = snap.val() || {};
+            studentsMap = val;
+            offlineDB = Object.entries(val).map(([id, s]) => ({
+                ...s,
+                id,
+                assignedGroups: Array.isArray(s.assignedGroups) ? s.assignedGroups : (s.assignedGroups ? Object.values(s.assignedGroups) : []),
+                consecutiveAbsences: Number(s.consecutiveAbsences || 0)
+            }));
+            updateUI();
+            if (document.getElementById('students-modal').style.display === 'flex') renderStudentsList();
+            if (document.getElementById('group-students-modal').style.display === 'flex') renderGroupStudentsList();
+            if (document.getElementById('archive-modal').style.display === 'flex') renderArchiveView();
+        }, (err) => showToast(`خطأ في قراءة الطلاب: ${err.message}`, true));
+
+        const u2 = onValue(ref(db, 'groups'), (snap) => {
+            const val = snap.val();
+            groupsDBList = Array.isArray(val) ? val.filter(Boolean) : (val ? Object.values(val).filter(Boolean) : []);
+            updateUI();
+        });
+
+        const u3 = onValue(ref(db, 'activeGroups'), (snap) => {
+            const val = snap.val();
+            activeSessionGroups = Array.isArray(val) ? val.filter(Boolean) : (val ? Object.values(val).filter(Boolean) : []);
+            updateUI();
+        });
+
+        const u4 = onValue(ref(db, 'notes'), (snap) => {
+            studentNotes = snap.val() || {};
+            updateUI();
+            if (document.getElementById('students-modal').style.display === 'flex') renderStudentsList();
+            if (document.getElementById('archive-modal').style.display === 'flex') renderArchiveView();
+        });
+
+        const u5 = onValue(ref(db, 'archive'), (snap) => {
+            archiveData = snap.val() || {};
+            rebuildTodayLog();
+            updateUI();
+            if (document.getElementById('archive-modal').style.display === 'flex') {
+                populateArchiveDatesDropdown();
+                renderArchiveView();
+            }
+            ind.innerHTML = `<i class='bx bx-cloud-check' style="font-size: 17px; vertical-align: middle;"></i> متصل أونلاين (تحديث لحظي)`;
+        });
+
+        unsubscribers.push(u1, u2, u3, u4, u5);
+    }
+
+    function rebuildTodayLog() {
+        const todayKey = getTodayKey();
+        const attMap = archiveData[todayKey]?.attendance || {};
+        logHistory = Object.entries(attMap)
+            .map(([recordId, item]) => ({ ...item, recordId }))
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    }
+
+    // ==============================================
+    // دوال مساعدة للغياب والتكويد
+    // ==============================================
+    function formatStreakText(streak) {
+        const count = parseInt(streak, 10) || 0;
+        if (count <= 0) return "منتظم (0)";
+        if (count === 1) return "حصة واحدة (1)";
+        if (count === 2) return "حصتين ورا بعض (2)";
+        return `${count} حصص ورا بعض (${count})`;
+    }
+
+    function formatStreakStatus(streak) {
+        const count = parseInt(streak, 10) || 0;
+        if (count >= 3) return `🚨 منقطع (غاب ${count} حصص ورا بعض)`;
+        if (count === 2) return `⚠️ إنذار غياب (غاب حصتين ورا بعض)`;
+        if (count === 1) return `غياب عادي (حصة واحدة)`;
+        return `منتظم`;
+    }
+
+    function isStudentUncoded(s) {
+        if (!s || !s.code) return true;
+        const c = String(s.code).trim();
+        return c === "" || c === "---" || c === "-" || isNaN(parseInt(c, 10)) || parseInt(c, 10) <= 0;
+    }
+
+    function getMaxNumericCode() {
+        let max = 0;
+        offlineDB.forEach(s => {
+            if (!isStudentUncoded(s)) {
+                const num = parseInt(String(s.code).trim(), 10);
+                if (!isNaN(num) && num > max) max = num;
+            }
+        });
+        return max;
+    }
+
+    window.getNextStudentCode = function() {
+        return String(getMaxNumericCode() + 1).padStart(4, '0');
+    };
+
+    function updateNextCodeHint() {
+        const hintEl = document.getElementById('next-code-hint');
+        if (hintEl) hintEl.innerText = `(الجديد: ${window.getNextStudentCode()})`;
+    }
+
+    window.fillNextAutoCode = function() {
+        const nextCode = window.getNextStudentCode();
+        els.code.value = nextCode;
+        els.code.dataset.autoAssigned = "true";
+        showToast(`✨ تم توليد الكود التلقائي: ${nextCode}`);
+        els.name.focus();
+    };
+
+    function getMissingCodesInSequence() {
+        const max = getMaxNumericCode();
+        if (max <= 1) return [];
+        const usedNumbers = new Set();
+        offlineDB.forEach(s => {
+            if (!isStudentUncoded(s)) usedNumbers.add(parseInt(String(s.code).trim(), 10));
+        });
+        const missing = [];
+        for (let i = 1; i < max; i++) {
+            if (!usedNumbers.has(i)) missing.push(String(i).padStart(4, '0'));
+        }
+        return missing;
+    }
+
+    // ==============================================
+    // النسخ الاحتياطي والاستيراد (يشمل ملفات الأوفلاين القديمة!)
+    // ==============================================
+    window.backupSystemData = function() {
+        const backupObj = {
+            version: "online-v1",
+            exportedAt: new Date().toISOString(),
+            db: offlineDB,
+            groups: groupsDBList,
+            activeGroups: activeSessionGroups,
+            notes: studentNotes,
+            archive: archiveData
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `نسخة_صنايع_أونلاين_${getTodayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("تم تحميل النسخة الاحتياطية الكاملة بنجاح 💾");
+    };
+
+    window.importBackupData = function(event) {
+        if (!requireAdmin()) { event.target.value = ""; return; }
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (!data.db && !data.students) {
+                    showToast("ملف النسخة الاحتياطية غير صالح!", true);
+                    event.target.value = "";
+                    return;
+                }
+                if (!confirm("⚠️ سيتم رفع بيانات النسخة على قاعدة البيانات الأونلاين واستبدال البيانات الحالية. هل تريد المتابعة؟")) {
+                    event.target.value = "";
+                    return;
+                }
+
+                // تحويل قائمة الطلاب إلى Map لـ Firebase
+                const newStudentsMap = {};
+                const rawStudents = Array.isArray(data.db) ? data.db : Object.values(data.students || {});
+                rawStudents.forEach((s, idx) => {
+                    const id = s.id || `stu_${Date.now()}_${idx}`;
+                    newStudentsMap[id] = {
+                        id,
+                        code: s.code || "",
+                        name: s.name || "",
+                        phone: s.phone || "",
+                        parentPhone: s.parentPhone || "",
+                        grade: s.grade || "غير محدد",
+                        isNew: Boolean(s.isNew),
+                        assignedGroups: Array.isArray(s.assignedGroups) ? s.assignedGroups : [],
+                        consecutiveAbsences: Number(s.consecutiveAbsences || 0)
+                    };
+                });
+
+                // تنظيف مفاتيح الملاحظات لـ Firebase
+                const cleanNotes = {};
+                Object.entries(data.notes || {}).forEach(([k, v]) => {
+                    if (v && String(v).trim() !== "") cleanNotes[safeKey(k)] = String(v).trim();
+                });
+
+                // تجهيز الأرشيف (لو نسخة قديمة فيها log نرحّله لليوم)
+                let newArchive = data.archive || {};
+                if (!data.archive && Array.isArray(data.log) && data.log.length > 0) {
+                    const tk = getTodayKey();
+                    newArchive[tk] = { attendance: {} };
+                    data.log.forEach((item, idx) => {
+                        const rid = `att_${Date.now()}_${idx}`;
+                        const noteKey = safeKey(item.code || item.phone || item.name);
+                        newArchive[tk].attendance[rid] = {
+                            code: item.code || "",
+                            name: item.name || "",
+                            phone: item.phone || "",
+                            parentPhone: item.parentPhone || "",
+                            group: item.group || "",
+                            grade: item.grade || "غير محدد",
+                            date: item.date || new Date().toLocaleDateString('ar-EG'),
+                            dateKey: tk,
+                            time: item.time || "",
+                            note: cleanNotes[noteKey] || "",
+                            closed: false,
+                            timestamp: Date.now() - idx * 1000
+                        };
+                    });
+                }
+
+                await set(ref(db, '/'), {
+                    students: newStudentsMap,
+                    groups: data.groups || [],
+                    activeGroups: data.activeGroups || [],
+                    notes: cleanNotes,
+                    archive: newArchive
+                });
+
+                showToast(`🚀 تم رفع النسخة على الأونلاين بنجاح (${rawStudents.length} طالب)!`);
+            } catch (error) {
+                showToast(`خطأ في استيراد الملف: ${error.message}`, true);
+            }
+            event.target.value = "";
+        };
+        reader.readAsText(file);
+    };
+
+    // ==============================================
+    // تعديل وحذف سجل حضور اليوم (أدمن فقط)
+    // ==============================================
+    window.removeHistoryItem = async function(recordId) {
+        if (!requireAdmin()) return;
+        if (!confirm("هل أنت متأكد من حذف هذا الطالب من سجل حضور اليوم؟")) return;
+        try {
+            await remove(ref(db, `archive/${getTodayKey()}/attendance/${recordId}`));
+            showToast("تم حذف السجل بنجاح");
+        } catch (err) {
+            showToast(`فشل الحذف: ${err.message}`, true);
+        }
+    };
+
+    window.executeClear = async function() {
+        if (!requireAdmin()) return;
+        const selectVal = document.getElementById('clear-group-select').value;
+        const todayKey = getTodayKey();
+        try {
+            if (selectVal === 'all') {
+                await remove(ref(db, `archive/${todayKey}/attendance`));
+            } else {
+                const updates = {};
+                logHistory.forEach(item => {
+                    if (item.group === selectVal) {
+                        updates[`archive/${todayKey}/attendance/${item.recordId}`] = null;
+                    }
+                });
+                if (Object.keys(updates).length > 0) await update(ref(db), updates);
+            }
+            document.getElementById('clear-modal').style.display = 'none';
+            showToast("تم مسح السجل بنجاح 🗑️");
+        } catch (err) {
+            showToast(`خطأ أثناء المسح: ${err.message}`, true);
+        }
+    };
+
+    window.validatePhoneInput = function(el) {
+        const val = el.value.trim();
+        if (val === "") { el.classList.remove('input-error', 'input-success'); return true; }
+        if (val.length === 11 && /^\d+$/.test(val)) {
+            el.classList.remove('input-error'); el.classList.add('input-success'); return true;
+        }
+        el.classList.remove('input-success'); el.classList.add('input-error'); return false;
+    };
+    els.phone.addEventListener('input', (e) => window.validatePhoneInput(e.target));
+    els.parentPhone.addEventListener('input', (e) => window.validatePhoneInput(e.target));
+
+    window.saveNote = async function(recordId, identifier, inputEl) {
+        if (!requireAdmin()) return;
+        const noteText = inputEl.value.trim();
+        const sk = safeKey(identifier);
+        const todayKey = getTodayKey();
+        const updates = {};
+        updates[`notes/${sk}`] = noteText || null;
+        if (recordId) updates[`archive/${todayKey}/attendance/${recordId}/note`] = noteText;
+        try {
+            await update(ref(db), updates);
+            window.updateNoteStyle(inputEl);
+        } catch (err) {
+            showToast(`فشل حفظ الملاحظة: ${err.message}`, true);
+        }
+    };
+
+    window.updateNoteStyle = function(inputEl) {
+        if (inputEl.value.trim() !== "") {
+            inputEl.classList.remove('note-empty'); inputEl.classList.add('note-filled');
+        } else {
+            inputEl.classList.remove('note-filled'); inputEl.classList.add('note-empty');
+        }
+    };
+
+    window.updatePhoneData = async function(recordId, field, el) {
+        if (!requireAdmin()) return;
+        const newValue = el.value.trim();
+        if (newValue !== "" && (!/^\d+$/.test(newValue) || newValue.length !== 11)) {
+            showToast("يجب أن يكون 11 رقم", true);
+            return;
+        }
+        const item = logHistory.find(x => x.recordId === recordId);
+        if (!item) return;
+        const updates = {};
+        updates[`archive/${getTodayKey()}/attendance/${recordId}/${field}`] = newValue;
+        const student = offlineDB.find(s => (item.studentId && s.id === item.studentId) || s.name === item.name);
+        if (student) updates[`students/${student.id}/${field}`] = newValue;
+        await update(ref(db), updates);
+        showToast("تم التعديل أونلاين");
+        el.classList.remove('input-error', 'input-success');
+    };
+
+    window.updateNameData = async function(recordId, el) {
+        if (!requireAdmin()) return;
+        const newName = el.value.trim();
+        if (!newName) return showToast("الاسم فارغ!", true);
+        const item = logHistory.find(x => x.recordId === recordId);
+        if (!item) return;
+        const updates = {};
+        updates[`archive/${getTodayKey()}/attendance/${recordId}/name`] = newName;
+        const student = offlineDB.find(s => (item.studentId && s.id === item.studentId) || (item.code && s.code === item.code) || s.name === item.name);
+        if (student) updates[`students/${student.id}/name`] = newName;
+        await update(ref(db), updates);
+        showToast("تم تعديل الاسم أونلاين");
+    };
+
+    // ==============================================
+    // لوحة المجموعات المفتوحة
+    // ==============================================
+    document.getElementById('btn-toggle-groups').onclick = function() {
+        const panel = document.getElementById('groups-panel');
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        this.classList.toggle('active-btn');
+    };
+
+    function renderActiveGroups() {
+        const container = document.getElementById('active-groups-container');
+        const statsP = document.getElementById('active-group-stats');
+
+        if (activeSessionGroups.length === 0) {
+            if (container) container.innerHTML = "<div style='color:var(--text-muted); text-align:center; padding:10px;'>لا توجد مجموعات مفتوحة. ابحث لإضافة مجموعة.</div>";
+            document.getElementById('active-groups-display').innerText = 'لم يتم فتح أي مجموعة';
+            statsP.style.display = 'none';
+            return;
+        }
+        if (container) {
+            container.innerHTML = '';
+            activeSessionGroups.forEach((grp, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'group-chip';
+                chip.innerHTML = `${escHtml(grp)} <span onclick="closeActiveGroup(event, ${index})" title="إغلاق المجموعة"><i class='bx bx-x'></i></span>`;
+                container.appendChild(chip);
+            });
+        }
+        document.getElementById('active-groups-display').innerText = activeSessionGroups.join('، ');
+        const assignedInOpen = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.some(g => activeSessionGroups.includes(g)));
+        document.getElementById('open-group-total').innerText = assignedInOpen.length;
+        document.getElementById('open-group-new').innerText = assignedInOpen.filter(s => s.isNew).length;
+        statsP.style.display = 'block';
+    }
+
+    window.closeActiveGroup = async function(e, index) {
+        e.stopPropagation();
+        if (!requireAdmin()) return;
+        const next = activeSessionGroups.filter((_, i) => i !== index);
+        await set(ref(db, 'activeGroups'), next);
+    };
+
+    document.getElementById('search-active-groups').addEventListener('change', async (e) => {
+        if (!requireAdmin()) return;
+        const val = e.target.value.trim();
+        if (!val) return;
+        if (groupsDBList.includes(val) && !activeSessionGroups.includes(val)) {
+            await set(ref(db, 'activeGroups'), [...activeSessionGroups, val]);
+        } else if (!groupsDBList.includes(val)) {
+            showToast("المجموعة غير موجودة في قاعدة المجموعات الأساسية!", true);
+        } else {
+            showToast("المجموعة مفتوحة بالفعل!");
+        }
+        e.target.value = '';
+    });
+
+    // ==============================================
+    // إدارة المجموعات والمقيدين (أدمن فقط)
+    // ==============================================
+    let currentlyManagingGroup = '';
+
+    window.renderSavedGroups = function() {
+        const listContainer = document.getElementById('saved-groups-list');
+        els.groupsDatalist.innerHTML = '';
+        if (groupsDBList.length === 0) {
+            listContainer.innerHTML = "<div style='text-align:center; padding: 20px;'><i class='bx bx-ghost' style='font-size:30px; opacity:0.5; display:block;'></i>لا يوجد مجموعات محفوظة.</div>";
+            return;
+        }
+        listContainer.innerHTML = groupsDBList.map((g, index) => {
+            const opt = document.createElement('option');
+            opt.value = g;
+            els.groupsDatalist.appendChild(opt);
+            const studentCount = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.includes(g)).length;
+            return `
+            <div style="display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid var(--glass-border); align-items: center;">
+                <strong style="color: var(--primary-main);">${escHtml(g)} <span style="color: #28c76f; font-size: 12px; margin-right: 8px; background: rgba(40,199,111,0.1); padding: 2px 8px; border-radius: 10px;">(${studentCount} طالب)</span></strong>
+                <div>
+                    <span class="action-icon users-icon" onclick="openGroupStudents(${index})" title="إدارة مقيدي المجموعة"><i class='bx bx-group'></i></span>
+                    <span class="action-icon delete-icon" onclick="deleteSavedGroup(${index})" title="حذف المجموعة"><i class='bx bx-trash'></i></span>
+                </div>
+            </div>`;
+        }).join('');
+    };
+
+    window.addSavedGroup = async function() {
+        if (!requireAdmin()) return;
+        const nameVal = document.getElementById('new-group-input').value.trim();
+        if (!nameVal) return showToast("اكتب اسم المجموعة!", true);
+        const stageVal = document.getElementById('new-group-stage').value;
+        const val = stageVal + " - " + nameVal;
+        if (groupsDBList.includes(val)) return showToast("المجموعة متسجلة قبل كده", true);
+        await set(ref(db, 'groups'), [...groupsDBList, val]);
+        document.getElementById('new-group-input').value = "";
+        showToast("تمت إضافة المجموعة بنجاح");
+    };
+
+    window.deleteSavedGroup = async function(index) {
+        if (!requireAdmin()) return;
+        const deletedGroup = groupsDBList[index];
+        if (!confirm(`هل تريد حذف المجموعة (${deletedGroup})؟`)) return;
+        const updates = {};
+        updates['groups'] = groupsDBList.filter((_, i) => i !== index);
+        updates['activeGroups'] = activeSessionGroups.filter(g => g !== deletedGroup);
+        offlineDB.forEach(s => {
+            if (s.assignedGroups && s.assignedGroups.includes(deletedGroup)) {
+                updates[`students/${s.id}/assignedGroups`] = s.assignedGroups.filter(g => g !== deletedGroup);
+            }
+        });
+        await update(ref(db), updates);
+        showToast("تم حذف المجموعة بنجاح");
+    };
+
+    window.openGroupStudents = function(groupIndex) {
+        currentlyManagingGroup = groupsDBList[groupIndex];
+        if (!currentlyManagingGroup) return;
+        document.getElementById('manage-group-name').innerText = currentlyManagingGroup;
+        document.getElementById('add-student-to-group-input').value = "";
+        const dl = document.getElementById('all-students-datalist');
+        dl.innerHTML = '';
+        offlineDB.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.name;
+            dl.appendChild(opt);
+        });
+        document.getElementById('groups-manage-modal').style.display = 'none';
+        document.getElementById('group-students-modal').style.display = 'flex';
+        renderGroupStudentsList();
+    };
+
+    window.renderGroupStudentsList = function() {
+        const container = document.getElementById('group-students-list-container');
+        const studentsInGroup = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.includes(currentlyManagingGroup));
+        if (studentsInGroup.length === 0) {
+            container.innerHTML = "<div style='text-align:center; padding: 20px;'><i class='bx bx-user-x' style='font-size:30px; opacity:0.5; display:block;'></i>المجموعة دي فاضية.</div>";
+            return;
+        }
+        container.innerHTML = studentsInGroup.map(s => {
+            const streak = s.consecutiveAbsences || 0;
+            let streakBadge = '';
+            if (streak >= 3) streakBadge = `<span class="badge" style="background:rgba(255,76,81,0.15); border:1px solid rgba(255,76,81,0.4); color:#ff4c51; font-size:11px; margin-right:8px;">🚨 منقطع (${streak} حصص)</span>`;
+            else if (streak === 2) streakBadge = `<span class="badge" style="background:rgba(255,159,67,0.15); border:1px solid rgba(255,159,67,0.4); color:#ff9f43; font-size:11px; margin-right:8px;">⚠️ غايب حصتين</span>`;
+            else if (streak === 1) streakBadge = `<span class="badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted); font-size:11px; margin-right:8px;">غاب حصة</span>`;
+            return `
+            <div style="display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--glass-border); align-items: center;">
+                <div style="display:flex; gap: 15px; align-items: center;">
+                    <strong style="color: var(--primary-main); font-family: monospace;">${escHtml(s.code || '-')}</strong>
+                    <span style="color: var(--text-main); font-weight: bold;">${escHtml(s.name)} ${streakBadge}</span>
+                </div>
+                <span class="action-icon delete-icon" onclick="removeStudentFromGroup('${s.id}')" title="إزالة الطالب من المجموعة"><i class='bx bx-x'></i></span>
+            </div>`;
+        }).join('');
+    };
+
+    window.addAllStudentsToGroup = async function() {
+        if (!requireAdmin()) return;
+        if (!confirm(`هل أنت متأكد من تثبيت جميع طلاب السيستم (${offlineDB.length} طالب) في هذه المجموعة؟`)) return;
+        const updates = {};
+        offlineDB.forEach(s => {
+            const grps = s.assignedGroups ? [...s.assignedGroups] : [];
+            if (!grps.includes(currentlyManagingGroup)) {
+                grps.push(currentlyManagingGroup);
+                updates[`students/${s.id}/assignedGroups`] = grps;
+            }
+        });
+        if (Object.keys(updates).length > 0) await update(ref(db), updates);
+        showToast("تم إضافة كل الطلاب للمجموعة");
+    };
+
+    window.removeAllStudentsFromGroup = async function() {
+        if (!requireAdmin()) return;
+        if (!confirm(`هل أنت متأكد من إزالة جميع الطلاب من مجموعة (${currentlyManagingGroup})؟`)) return;
+        const updates = {};
+        let removedCount = 0;
+        offlineDB.forEach(s => {
+            if (s.assignedGroups && s.assignedGroups.includes(currentlyManagingGroup)) {
+                updates[`students/${s.id}/assignedGroups`] = s.assignedGroups.filter(g => g !== currentlyManagingGroup);
+                removedCount++;
+            }
+        });
+        if (removedCount > 0) {
+            await update(ref(db), updates);
+            showToast(`تم إزالة ${removedCount} طالب من المجموعة`);
+        } else {
+            showToast("المجموعة فارغة بالفعل!", true);
+        }
+    };
+
+    window.addSpecificStudentToGroup = async function() {
+        if (!requireAdmin()) return;
+        const val = document.getElementById('add-student-to-group-input').value.trim();
+        if (!val) return showToast("اكتب اسم الطالب!", true);
+        const student = offlineDB.find(s => s.name === val || s.code == val || s.phone === val);
+        if (!student) return showToast("الطالب ده مش موجود في القاعدة", true);
+        const grps = student.assignedGroups ? [...student.assignedGroups] : [];
+        if (grps.includes(currentlyManagingGroup)) return showToast("الطالب موجود في المجموعة بالفعل", true);
+        grps.push(currentlyManagingGroup);
+        await set(ref(db, `students/${student.id}/assignedGroups`), grps);
+        document.getElementById('add-student-to-group-input').value = "";
+        showToast("تمت إضافة الطالب للمجموعة");
+    };
+
+    window.uploadExcelToGroup = function(e) {
+        if (!requireAdmin()) return;
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function(ev) {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const jsonArr = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: false });
+            let addedCount = 0, notFoundCount = 0;
+            const updates = {};
+            jsonArr.slice(1).forEach(r => {
+                let codeVal = r[0]?.toString().trim() || "";
+                if (codeVal !== "" && !isNaN(codeVal)) codeVal = codeVal.padStart(4, '0');
+                const nameVal = r[1]?.toString().trim() || "";
+                if (!nameVal && !codeVal) return;
+                const student = offlineDB.find(s => (codeVal && String(s.code) === codeVal) || (nameVal && s.name === nameVal));
+                if (student) {
+                    const grps = student.assignedGroups ? [...student.assignedGroups] : [];
+                    if (!grps.includes(currentlyManagingGroup)) {
+                        grps.push(currentlyManagingGroup);
+                        updates[`students/${student.id}/assignedGroups`] = grps;
+                        addedCount++;
+                    }
+                } else {
+                    notFoundCount++;
+                }
+            });
+            if (Object.keys(updates).length > 0) await update(ref(db), updates);
+            showToast(`تم إضافة ${addedCount} طالب. (لم يتم العثور على ${notFoundCount} اسم بالقاعدة)`);
+            e.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+    };
+
+    window.removeStudentFromGroup = async function(studentId) {
+        if (!requireAdmin()) return;
+        const student = studentsMap[studentId];
+        if (!student) return;
+        const grps = (student.assignedGroups || []).filter(g => g !== currentlyManagingGroup);
+        await set(ref(db, `students/${studentId}/assignedGroups`), grps);
+        showToast("تم إزالة الطالب من المجموعة");
+    };
+
+    // ==============================================
+    // تقفيل الحصة وحفظ الغياب في الأرشيف تلقائياً
+    // ==============================================
+    let currentGroupAbsentees = [];
+
+    function refreshSessionCloseDashboard(notifyDropouts = false) {
+        const listToExport = logHistory.filter(item => activeSessionGroups.includes(item.group) && !item.closed);
+        const totalAttended = listToExport.length;
+        const assignedStudents = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.some(g => activeSessionGroups.includes(g)));
+        const totalAssigned = assignedStudents.length;
+
+        currentGroupAbsentees = assignedStudents.filter(s => {
+            const attendedToday = listToExport.some(log => (log.code !== "" && log.code === s.code) || log.name === s.name);
+            return !attendedToday;
+        });
+
+        currentGroupAbsentees.sort((a, b) => ((b.consecutiveAbsences || 0) + 1) - ((a.consecutiveAbsences || 0) + 1));
+
+        const dropoutsList = currentGroupAbsentees.filter(s => ((s.consecutiveAbsences || 0) + 1) >= 3);
+        const warningTwoList = currentGroupAbsentees.filter(s => ((s.consecutiveAbsences || 0) + 1) === 2);
+
+        document.getElementById('dash-assigned').innerText = totalAssigned;
+        document.getElementById('dash-attended').innerText = totalAttended;
+        document.getElementById('dash-absent').innerText = currentGroupAbsentees.length;
+        document.getElementById('dash-dropouts').innerText = dropoutsList.length;
+        document.getElementById('dashboard-group-name').innerHTML = `المجموعات: <span style='color: #00cfe8;'>${escHtml(activeSessionGroups.join('، '))}</span>`;
+        document.getElementById('btn-export-absentees').style.display = currentGroupAbsentees.length > 0 ? 'block' : 'none';
+
+        const alertContainer = document.getElementById('dropouts-alert-container');
+        let alertHTML = '';
+
+        if (dropoutsList.length > 0) {
+            if (notifyDropouts) showToast(`🚨 انتبه! يوجد (${dropoutsList.length}) طلاب منقطعين (3+ حصص)!`, true);
+            alertHTML += `
+            <div class="dropout-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div style="color:#ff4c51; font-weight:800; font-size:14px;">
+                        <i class='bx bxs-bell-ring'></i> طلاب غابوا 3 حصص ورا بعض فأكثر (${dropoutsList.length} منقطعين)
+                    </div>
+                    <button class="btn-remove-dropout" onclick="removeAllDropoutsFromActiveGroups()" style="background:#ff4c51; color:#fff;">
+                        <i class='bx bx-user-x'></i> شيل كل المنقطعين (${dropoutsList.length})
+                    </button>
+                </div>
+                <div style="max-height: 165px; overflow-y: auto;">
+                    ${dropoutsList.map(s => {
+                        const streak = (s.consecutiveAbsences || 0) + 1;
+                        return `
+                        <div class="dropout-item">
+                            <div>
+                                <strong style="color:var(--primary-main); font-family:monospace; margin-left:6px;">${escHtml(s.code || '---')}</strong>
+                                <span style="font-weight:800; color:#fff;">${escHtml(s.name)}</span>
+                                <span class="badge" style="background:rgba(255,76,81,0.2); color:#ff4c51; font-size:11px; margin-right:6px;">غاب ${streak} حصص</span>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+                                    📱 طالب: <span style="color:#00cfe8; font-family:monospace;">${escHtml(s.phone || '-')}</span> | ولي أمر: <span style="color:#ff9f43; font-family:monospace;">${escHtml(s.parentPhone || '-')}</span>
+                                </div>
+                            </div>
+                            <button class="btn-remove-dropout" onclick="removeDropoutStudentFromActiveGroups('${s.id}')">
+                                <i class='bx bx-trash'></i> شيله من المجموعة
+                            </button>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>`;
+        }
+
+        if (warningTwoList.length > 0) {
+            alertHTML += `
+            <div class="warning-streak-box">
+                <div style="color:#ff9f43; font-weight:800; font-size:13px; margin-bottom:8px;">
+                    <i class='bx bx-error'></i> طلاب غابوا حصتين ورا بعض (${warningTwoList.length} طلاب):
+                </div>
+                <div style="max-height: 110px; overflow-y: auto; font-size:12px;">
+                    ${warningTwoList.map(s => `
+                        <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed rgba(255,159,67,0.15);">
+                            <span><strong style="color:var(--primary-main); font-family:monospace;">${escHtml(s.code || '---')}</strong> - <strong>${escHtml(s.name)}</strong></span>
+                            <span style="color:#ff9f43; font-weight:bold;">ولي الأمر: <span style="font-family:monospace;">${escHtml(s.parentPhone || s.phone || '-')}</span></span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>`;
+        }
+
+        alertContainer.innerHTML = alertHTML;
+    }
+
+    document.getElementById('btn-close-session').onclick = () => {
+        if (!requireAdmin()) return;
+        if (activeSessionGroups.length === 0) {
+            return showToast("⚠️ افتح مجموعة واحدة على الأقل من 'فتح مجموعة' أولاً!", true);
+        }
+        const listToExport = logHistory.filter(item => activeSessionGroups.includes(item.group) && !item.closed);
+        if (listToExport.length === 0) {
+            if (!confirm("مفيش أي حضور متسجل في المجموعات المفتوحة دي! متأكد إنك عايز تكمل وتقفل؟")) return;
+        }
+        refreshSessionCloseDashboard(true);
+        const passInput = document.getElementById('close-session-password');
+        passInput.value = "";
+        document.getElementById('dashboard-modal').style.display = 'flex';
+        setTimeout(() => passInput.focus(), 100);
+    };
+
+    window.removeDropoutStudentFromActiveGroups = async function(studentId) {
+        if (!requireAdmin()) return;
+        const s = offlineDB.find(x => x.id === studentId);
+        if (!s) return;
+        const streak = (s.consecutiveAbsences || 0) + 1;
+        if (!confirm(`هل تريد رفع الطالب (${s.name}) من المجموعة كمنقطع (بعد غياب ${streak} حصص متتالية)؟`)) return;
+        const removedGroups = activeSessionGroups.filter(g => s.assignedGroups && s.assignedGroups.includes(g));
+        const updates = {};
+        updates[`students/${s.id}/assignedGroups`] = (s.assignedGroups || []).filter(g => !activeSessionGroups.includes(g));
+        updates[`students/${s.id}/consecutiveAbsences`] = 0;
+        updates[`notes/${getNoteKeyForStudent(s)}`] = `منقطع (غاب ${streak} حصص متتالية وتم رفعه من ${removedGroups.join('، ')} بتاريخ ${new Date().toLocaleDateString('ar-EG')})`;
+        await update(ref(db), updates);
+        setTimeout(() => refreshSessionCloseDashboard(false), 150);
+        showToast(`🗑️ تم رفع الطالب (${s.name}) من المجموعة كمنقطع`);
+    };
+
+    window.removeAllDropoutsFromActiveGroups = async function() {
+        if (!requireAdmin()) return;
+        const dropoutsList = currentGroupAbsentees.filter(s => ((s.consecutiveAbsences || 0) + 1) >= 3);
+        if (dropoutsList.length === 0) return;
+        if (!confirm(`⚠️ هل أنت متأكد من رفع جميع المنقطعين (${dropoutsList.length} طلاب) من المجموعة؟`)) return;
+        const updates = {};
+        dropoutsList.forEach(s => {
+            const streak = (s.consecutiveAbsences || 0) + 1;
+            const removedGroups = activeSessionGroups.filter(g => s.assignedGroups && s.assignedGroups.includes(g));
+            updates[`students/${s.id}/assignedGroups`] = (s.assignedGroups || []).filter(g => !activeSessionGroups.includes(g));
+            updates[`students/${s.id}/consecutiveAbsences`] = 0;
+            updates[`notes/${getNoteKeyForStudent(s)}`] = `منقطع (غاب ${streak} حصص متتالية وتم رفعه من ${removedGroups.join('، ')} بتاريخ ${new Date().toLocaleDateString('ar-EG')})`;
+        });
+        await update(ref(db), updates);
+        setTimeout(() => refreshSessionCloseDashboard(false), 150);
+        showToast(`✅ تم رفع ${dropoutsList.length} طالب منقطع من المجموعة`);
+    };
+
+    window.exportAbsentees = function() {
+        if (currentGroupAbsentees.length === 0) return;
+        let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,المجموعات,الملاحظة,عدد الحصص الغائبها ورا بعض,الحالة\n";
+        currentGroupAbsentees.forEach(s => {
+            const streak = (s.consecutiveAbsences || 0) + 1;
+            const note = getStudentNote(s).replace(/,/g, ' - ');
+            csv += `${s.code || ""},${s.name},${s.phone || ""},${s.parentPhone || ""},${(s.assignedGroups || []).join(' - ')},${note || "---"},${formatStreakText(streak)},${formatStreakStatus(streak)}\n`;
+        });
+        downloadCSV(csv, `كشف_الغياب_${getTodayKey()}.csv`);
+    };
+
+    window.executeCloseSession = async function() {
+        if (!requireAdmin()) return;
+        const pass = document.getElementById('close-session-password').value;
+        if (pass !== "1234") return showToast("كلمة المرور غير صحيحة، لم يتم التقفيل", true);
+
+        const todayKey = getTodayKey();
+        const listToExport = logHistory.filter(item => activeSessionGroups.includes(item.group) && !item.closed);
+        const assignedStudents = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.some(g => activeSessionGroups.includes(g)));
+
+        const updates = {};
+
+        // 1. تحديث عداد الغياب المتتالي للطلاب المقيدين
+        assignedStudents.forEach(s => {
+            const attendedToday = listToExport.some(log => (log.code !== "" && log.code === s.code) || log.name === s.name);
+            updates[`students/${s.id}/consecutiveAbsences`] = attendedToday ? 0 : (s.consecutiveAbsences || 0) + 1;
+        });
+
+        // 2. حفظ كشف الغائبين رسمياً في أرشيف اليوم لكل مجموعة مفتوحة (مع الملاحظات)
+        activeSessionGroups.forEach(grp => {
+            const grpAssigned = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.includes(grp));
+            const grpAbsent = grpAssigned.filter(s => !listToExport.some(log => log.group === grp && ((log.code !== "" && log.code === s.code) || log.name === s.name)));
+            const absArr = grpAbsent.map(s => ({
+                studentId: s.id,
+                code: s.code || "",
+                name: s.name || "",
+                phone: s.phone || "",
+                parentPhone: s.parentPhone || "",
+                group: grp,
+                consecutiveAbsences: (s.consecutiveAbsences || 0) + 1,
+                note: getStudentNote(s)
+            }));
+            updates[`archive/${todayKey}/absentees/${safeKey(grp)}`] = absArr;
+        });
+
+        // 3. تعليم سجلات الحضور كمقفولة (تصفير شاشة الأدمن مع إبقائها محفوظة في الأرشيف!)
+        listToExport.forEach(item => {
+            updates[`archive/${todayKey}/attendance/${item.recordId}/closed`] = true;
+        });
+
+        await update(ref(db), updates);
+
+        if (listToExport.length > 0) {
+            let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,الصف,المجموعة,الملاحظة,التاريخ,الوقت\n";
+            listToExport.forEach(r => {
+                const note = (r.note || getStudentNote(r) || "---").replace(/,/g, ' - ');
+                csv += `${r.code || ""},${r.name},${r.phone || ""},${r.parentPhone || ""},${r.grade},${r.group},${note},${r.date},${r.time}\n`;
+            });
+            downloadCSV(csv, `حضور_المجموعات_المفتوحة_${todayKey}.csv`);
+        }
+
+        document.getElementById('dashboard-modal').style.display = 'none';
+        showToast("تم تقفيل الحصة وحفظ الحضور والغياب في الأرشيف بنجاح! 🚀");
+        els.code.focus();
+    };
+    document.getElementById('close-session-password').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); window.executeCloseSession(); }
+    });
+
+    // ==============================================
+    // شاشة الأرشيف التلقائي اليومي (للأدمن والأسيستانت)
+    // ==============================================
+    let selectedArchiveDate = getTodayKey();
+    let currentArchiveTab = 'attended'; // 'attended' | 'absent'
+
+    window.openArchiveModal = function() {
+        selectedArchiveDate = getTodayKey();
+        populateArchiveDatesDropdown();
+        document.getElementById('archive-date-picker').value = selectedArchiveDate;
+        document.getElementById('archive-search').value = "";
+        populateArchiveGroupFilter();
+        document.getElementById('archive-modal').style.display = 'flex';
+        renderArchiveView();
+    };
+
+    function populateArchiveDatesDropdown() {
+        const sel = document.getElementById('archive-saved-dates');
+        const keys = new Set(Object.keys(archiveData));
+        keys.add(getTodayKey());
+        const sorted = Array.from(keys).sort((a, b) => b.localeCompare(a));
+
+        sel.innerHTML = sorted.map(k => {
+            const count = Object.keys(archiveData[k]?.attendance || {}).length;
+            const label = `${k} — ${formatArabicDateFromKey(k)} (${count} حضور)`;
+            return `<option value="${k}" ${k === selectedArchiveDate ? 'selected' : ''}>${escHtml(label)}</option>`;
+        }).join('');
+    }
+
+    function populateArchiveGroupFilter() {
+        const sel = document.getElementById('archive-group-filter');
+        const prev = sel.value;
+        const dayObj = archiveData[selectedArchiveDate] || {};
+        const groupSet = new Set(groupsDBList);
+        Object.values(dayObj.attendance || {}).forEach(r => { if (r.group) groupSet.add(r.group); });
+        Object.values(dayObj.absentees || {}).forEach(arr => {
+            (Array.isArray(arr) ? arr : Object.values(arr || {})).forEach(r => { if (r && r.group) groupSet.add(r.group); });
+        });
+
+        sel.innerHTML = `<option value="all">كل المجموعات</option>` +
+            Array.from(groupSet).map(g => `<option value="${escHtml(g)}" ${g === prev ? 'selected' : ''}>${escHtml(g)}</option>`).join('');
+    }
+
+    window.onArchiveDropdownChange = function() {
+        selectedArchiveDate = document.getElementById('archive-saved-dates').value;
+        document.getElementById('archive-date-picker').value = selectedArchiveDate;
+        populateArchiveGroupFilter();
+        renderArchiveView();
+    };
+
+    window.onArchiveDatePickerChange = function() {
+        const val = document.getElementById('archive-date-picker').value;
+        if (!val) return;
+        selectedArchiveDate = val;
+        populateArchiveDatesDropdown();
+        populateArchiveGroupFilter();
+        renderArchiveView();
+    };
+
+    window.setArchiveTab = function(tab) {
+        currentArchiveTab = tab;
+        document.getElementById('arch-tab-attended').classList.toggle('active', tab === 'attended');
+        document.getElementById('arch-tab-absent').classList.toggle('active', tab === 'absent');
+        renderArchiveView();
+    };
+
+    function getArchiveRecordsForDate(dateKey, groupFilter, searchQ) {
+        const dayObj = archiveData[dateKey] || {};
+        const rawAtt = Object.values(dayObj.attendance || {})
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        // دمج الملاحظات المسجلة على اليوم أو على الطالب
+        let attended = rawAtt.map(r => ({
+            ...r,
+            displayNote: r.note || getStudentNote(r) || ""
+        }));
+
+        // الغائبين: لو فيه كشف غياب متقفل ومحفوظ نعرضه، ولو الحصة لسه شغالة أو متقفلش نحسبه أوتوماتيك من المجموعات اللي ظهرلها حضور في اليوم ده
+        let absent = [];
+        const savedAbsMap = dayObj.absentees || {};
+        const savedAbsGroups = new Set();
+
+        Object.values(savedAbsMap).forEach(arr => {
+            const list = Array.isArray(arr) ? arr : Object.values(arr || {});
+            list.forEach(item => {
+                if (!item) return;
+                if (item.group) savedAbsGroups.add(item.group);
+                absent.push({
+                    ...item,
+                    displayNote: item.note || getStudentNote(item) || ""
+                });
+            });
+        });
+
+        // حساب الغياب الحي للمجموعات اللي فيها حضور اليوم ولم تُقفل بعد
+        const groupsActiveOnDay = new Set(attended.map(r => r.group).filter(Boolean));
+        if (dateKey === getTodayKey()) {
+            activeSessionGroups.forEach(g => groupsActiveOnDay.add(g));
+        }
+
+        groupsActiveOnDay.forEach(grp => {
+            if (savedAbsGroups.has(grp)) return;
+            const grpStudents = offlineDB.filter(s => s.assignedGroups && s.assignedGroups.includes(grp));
+            grpStudents.forEach(s => {
+                const didAttend = attended.some(r => r.group === grp && ((r.code && r.code === s.code) || r.name === s.name));
+                if (!didAttend) {
+                    absent.push({
+                        studentId: s.id,
+                        code: s.code || "",
+                        name: s.name || "",
+                        phone: s.phone || "",
+                        parentPhone: s.parentPhone || "",
+                        group: grp,
+                        consecutiveAbsences: (s.consecutiveAbsences || 0) + 1,
+                        displayNote: getStudentNote(s) || "",
+                        liveCalc: true
+                    });
+                }
+            });
+        });
+
+        // فلتر المجموعة
+        if (groupFilter && groupFilter !== 'all') {
+            attended = attended.filter(r => r.group === groupFilter);
+            absent = absent.filter(r => r.group === groupFilter);
+        }
+
+        // فلتر البحث
+        if (searchQ) {
+            const matchItem = (r) =>
+                smartMatch(searchQ, r.name) ||
+                (r.code && String(r.code).includes(searchQ)) ||
+                (r.phone && String(r.phone).includes(searchQ)) ||
+                (r.parentPhone && String(r.parentPhone).includes(searchQ)) ||
+                (r.displayNote && smartMatch(searchQ, r.displayNote));
+            attended = attended.filter(matchItem);
+            absent = absent.filter(matchItem);
+        }
+
+        return { attended, absent };
+    }
+
+    window.renderArchiveView = function() {
+        const groupFilter = document.getElementById('archive-group-filter').value;
+        const searchQ = document.getElementById('archive-search').value.trim();
+        const { attended, absent } = getArchiveRecordsForDate(selectedArchiveDate, groupFilter, searchQ);
+
+        const withNotesCount = new Set([
+            ...attended.filter(r => r.displayNote).map(r => r.code || r.name),
+            ...absent.filter(r => r.displayNote).map(r => r.code || r.name)
+        ]).size;
+
+        document.getElementById('arch-stat-attended').innerText = attended.length;
+        document.getElementById('arch-stat-absent').innerText = absent.length;
+        document.getElementById('arch-stat-notes').innerText = withNotesCount;
+        document.getElementById('arch-tab-att-count').innerText = attended.length;
+        document.getElementById('arch-tab-abs-count').innerText = absent.length;
+
+        const container = document.getElementById('archive-table-container');
+
+        if (currentArchiveTab === 'attended') {
+            if (attended.length === 0) {
+                container.innerHTML = `<div style="padding:35px; color:var(--text-muted); font-weight:700;">لا يوجد حضور مسجل بتاريخ ${escHtml(selectedArchiveDate)}</div>`;
+                return;
+            }
+            container.innerHTML = `
+            <table class="archive-table">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th style="text-align:right;">اسم الطالب</th>
+                        <th>تليفون الطالب</th>
+                        <th>ولي الأمر</th>
+                        <th>المجموعة</th>
+                        <th>الملاحظة</th>
+                        <th>الوقت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${attended.map(r => `
+                        <tr>
+                            <td style="color:var(--primary-main); font-family:monospace; font-weight:800;">${escHtml(r.code || '-')}</td>
+                            <td style="text-align:right; font-weight:800; color:#fff;">${escHtml(r.name)}</td>
+                            <td style="color:#00cfe8; font-family:monospace;">${escHtml(r.phone || '-')}</td>
+                            <td style="color:#ff9f43; font-family:monospace;">${escHtml(r.parentPhone || '-')}</td>
+                            <td><span class="badge badge-group">${escHtml(r.group || '-')}</span></td>
+                            <td>${r.displayNote ? `<span class="badge badge-note-ro">${escHtml(r.displayNote)}</span>` : '<span style="color:var(--text-muted);">---</span>'}</td>
+                            <td style="color:var(--text-muted); font-family:monospace; font-size:12px;">${escHtml(r.time || '-')}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>`;
+        } else {
+            if (absent.length === 0) {
+                container.innerHTML = `<div style="padding:35px; color:var(--text-muted); font-weight:700;">لا يوجد غياب مسجل بتاريخ ${escHtml(selectedArchiveDate)}</div>`;
+                return;
+            }
+            container.innerHTML = `
+            <table class="archive-table">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th style="text-align:right;">اسم الطالب</th>
+                        <th>تليفون الطالب</th>
+                        <th>ولي الأمر</th>
+                        <th>المجموعة</th>
+                        <th>حالة الغياب</th>
+                        <th>الملاحظة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${absent.map(r => {
+                        const streak = r.consecutiveAbsences || 1;
+                        const badgeColor = streak >= 3 ? '#ff4c51' : (streak === 2 ? '#ff9f43' : '#00cfe8');
+                        return `
+                        <tr>
+                            <td style="color:var(--primary-main); font-family:monospace; font-weight:800;">${escHtml(r.code || '-')}</td>
+                            <td style="text-align:right; font-weight:800; color:#fff;">${escHtml(r.name)}</td>
+                            <td style="color:#00cfe8; font-family:monospace;">${escHtml(r.phone || '-')}</td>
+                            <td style="color:#ff9f43; font-family:monospace;">${escHtml(r.parentPhone || '-')}</td>
+                            <td><span class="badge badge-group">${escHtml(r.group || '-')}</span></td>
+                            <td><span class="badge" style="color:${badgeColor}; border:1px solid ${badgeColor}; background:rgba(255,255,255,0.03);">${escHtml(formatStreakText(streak))}</span></td>
+                            <td>${r.displayNote ? `<span class="badge badge-note-ro">${escHtml(r.displayNote)}</span>` : '<span style="color:var(--text-muted);">---</span>'}</td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>`;
+        }
+    };
+
+    window.exportCurrentArchiveCSV = function() {
+        const groupFilter = document.getElementById('archive-group-filter').value;
+        const searchQ = document.getElementById('archive-search').value.trim();
+        const { attended, absent } = getArchiveRecordsForDate(selectedArchiveDate, groupFilter, searchQ);
+
+        if (currentArchiveTab === 'attended') {
+            if (attended.length === 0) return showToast("لا يوجد حضور لتصديره!", true);
+            let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,المجموعة,الملاحظة,التاريخ,الوقت\n";
+            attended.forEach(r => {
+                csv += `${r.code || ""},${r.name},${r.phone || ""},${r.parentPhone || ""},${r.group || ""},${(r.displayNote || "---").replace(/,/g, ' - ')},${selectedArchiveDate},${r.time || ""}\n`;
+            });
+            downloadCSV(csv, `أرشيف_حضور_${selectedArchiveDate}.csv`);
+        } else {
+            if (absent.length === 0) return showToast("لا يوجد غياب لتصديره!", true);
+            let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,المجموعة,الغياب المتتالي,الملاحظة,التاريخ\n";
+            absent.forEach(r => {
+                csv += `${r.code || ""},${r.name},${r.phone || ""},${r.parentPhone || ""},${r.group || ""},${formatStreakText(r.consecutiveAbsences || 1)},${(r.displayNote || "---").replace(/,/g, ' - ')},${selectedArchiveDate}\n`;
+            });
+            downloadCSV(csv, `أرشيف_غياب_${selectedArchiveDate}.csv`);
+        }
+    };
+
+    function downloadCSV(csvContent, filename) {
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    // ==============================================
+    // تصدير حضور اليوم
+    // ==============================================
+    window.triggerExportFlow = function() {
+        const targetGroups = isAdmin && activeSessionGroups.length > 0
+            ? activeSessionGroups
+            : Array.from(new Set(logHistory.map(r => r.group).filter(Boolean)));
+
+        if (targetGroups.length === 0) return showToast("لا يوجد حضور مسجل اليوم للتصدير!", true);
+        if (targetGroups.length === 1) {
+            window.executeExport(targetGroups[0]);
+        } else {
+            const select = document.getElementById('export-group-select');
+            select.innerHTML = '<option value="all">كل المجموعات معاً</option>' +
+                targetGroups.map(g => `<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
+            document.getElementById('export-modal').style.display = 'flex';
+        }
+    };
+
+    window.executeExport = function(forcedGroup = null) {
+        const targetGroup = forcedGroup || document.getElementById('export-group-select').value;
+        let listToExport = isAdmin ? logHistory.filter(i => !i.closed) : logHistory;
+        if (targetGroup !== 'all') {
+            listToExport = listToExport.filter(item => item.group === targetGroup);
+        } else if (isAdmin && activeSessionGroups.length > 0) {
+            listToExport = listToExport.filter(item => activeSessionGroups.includes(item.group));
+        }
+
+        if (listToExport.length === 0) return showToast("لا يوجد حضور مسجل لهذه المجموعة!", true);
+
+        let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,الصف,المجموعة,الملاحظة,التاريخ,الوقت\n";
+        listToExport.forEach(r => {
+            const note = (r.note || getStudentNote(r) || "---").replace(/,/g, ' - ');
+            csv += `${r.code || ""},${r.name},${r.phone || ""},${r.parentPhone || ""},${r.grade},${r.group},${note},${r.date},${r.time}\n`;
+        });
+        const fileName = targetGroup === 'all' ? "حضور_اليوم" : `حضور_${targetGroup}`;
+        downloadCSV(csv, `${fileName}_${getTodayKey()}.csv`);
+        if (!forcedGroup) document.getElementById('export-modal').style.display = 'none';
+        showToast("تم تصدير الحضور بنجاح 📥");
+    };
+
+    // ==============================================
+    // تسجيل الحضور والطباعة (أدمن فقط)
+    // ==============================================
+    let pendingTransferJob = null;
+
+    document.getElementById('btn-print').onclick = () => {
+        if (!requireAdmin()) return;
+        if (!window.validatePhoneInput(els.phone)) { els.phone.focus(); return showToast("رقم تليفون الطالب غير صحيح", true); }
+        if (!window.validatePhoneInput(els.parentPhone)) { els.parentPhone.focus(); return showToast("رقم تليفون ولي الأمر غير صحيح", true); }
+
+        let code = els.code.value.trim();
+        const name = els.name.value.trim();
+        const phone = els.phone.value.trim();
+        const parentPhone = els.parentPhone.value.trim();
+
+        if (!name) return showToast("اسم الطالب مطلوب!", true);
+        if (activeSessionGroups.length === 0) return showToast("⚠ لازم تفتح مجموعة واحدة على الأقل من 'فتح مجموعة' فوق!", true);
+
+        if (code && code !== "---" && code.length < 4 && !isNaN(code)) code = code.padStart(4, '0');
+
+        let student = null;
+        if (code && code !== "---") student = offlineDB.find(s => String(s.code).trim() === code);
+        if (!student) student = offlineDB.find(s => s.name === name);
+
+        const isNew = !student;
+        if (isNew && (!code || code === "---")) {
+            code = window.getNextStudentCode();
+        } else if (!isNew && (!code || code === "---")) {
+            code = !isStudentUncoded(student) ? student.code : window.getNextStudentCode();
+        }
+
+        const isDuplicate = logHistory.some(item => !item.closed && ((code !== "---" && item.code === code) || item.name === name));
+        if (isDuplicate) {
+            clearStudentForm(); els.code.focus();
+            return showToast("الطالب متسجل حضوره بالفعل في الحصة الحالية!", true);
+        }
+
+        let group = activeSessionGroups[0];
+        const grade = (student && student.grade) ? student.grade : (group.split(' - ')[0] || "غير محدد");
+
+        if (activeSessionGroups.length > 1 && student && student.assignedGroups) {
+            const overlap = student.assignedGroups.filter(g => activeSessionGroups.includes(g));
+            if (overlap.length >= 1) group = overlap[0];
+        }
+
+        if (isNew) {
+            const newStudent = {
+                id: makeId('stu'),
+                code, name, phone, parentPhone, grade,
+                isNew: true,
+                assignedGroups: [group],
+                consecutiveAbsences: 0
+            };
+            executeSaveAndPrint(newStudent, code, name, phone, parentPhone, group, grade, true);
+        } else {
+            const grps = student.assignedGroups || [];
+            if (grps.length === 0) {
+                executeSaveAndPrint({ ...student, assignedGroups: [group] }, code, name, phone, parentPhone, group, grade, false);
+            } else if (!grps.includes(group)) {
+                pendingTransferJob = { student, targetGroup: group, code, name, phone, parentPhone, grade };
+                document.getElementById('transfer-student-name').innerText = student.name;
+                document.getElementById('transfer-student-old-groups').innerText = grps.join('، ');
+                document.getElementById('transfer-modal').style.display = 'flex';
+            } else {
+                executeSaveAndPrint(student, code, name, phone, parentPhone, group, grade, false);
+            }
+        }
+    };
+
+    window.confirmMakeup = function() {
+        const job = pendingTransferJob;
+        document.getElementById('transfer-modal').style.display = 'none';
+        executeSaveAndPrint(job.student, job.code, job.name, job.phone, job.parentPhone, job.targetGroup, job.grade, false);
+    };
+
+    window.confirmTransfer = function() {
+        const job = pendingTransferJob;
+        document.getElementById('transfer-modal').style.display = 'none';
+        executeSaveAndPrint({ ...job.student, assignedGroups: [job.targetGroup] }, job.code, job.name, job.phone, job.parentPhone, job.targetGroup, job.grade, false);
+    };
+
+    async function executeSaveAndPrint(student, code, name, phone, parentPhone, group, grade, isNew) {
+        const prevAbsences = (!isNew && student && student.consecutiveAbsences) ? student.consecutiveAbsences : 0;
+        const todayKey = getTodayKey();
+        const recordId = makeId('att');
+        const existingNote = getStudentNote(student);
+
+        const updates = {};
+        updates[`students/${student.id}`] = {
+            id: student.id,
+            code,
+            name,
+            phone: phone || student.phone || "",
+            parentPhone: parentPhone || student.parentPhone || "",
+            grade: grade || student.grade || "غير محدد",
+            isNew: isNew ? true : Boolean(student.isNew),
+            assignedGroups: student.assignedGroups || [group],
+            consecutiveAbsences: 0
+        };
+
+        if (group && !groupsDBList.includes(group)) {
+            updates['groups'] = [...groupsDBList, group];
+        }
+
+        updates[`archive/${todayKey}/attendance/${recordId}`] = {
+            studentId: student.id,
+            code,
+            phone: phone || student.phone || "",
+            parentPhone: parentPhone || student.parentPhone || "",
+            name,
+            group,
+            grade,
+            note: existingNote,
+            date: new Date().toLocaleDateString('ar-EG'),
+            dateKey: todayKey,
+            time: new Date().toLocaleTimeString('ar-EG'),
+            closed: false,
+            timestamp: Date.now()
+        };
+
+        try {
+            await update(ref(db), updates);
+            playSound('success');
+            const absenceResetNote = prevAbsences >= 2 ? ` (بعد غياب ${prevAbsences} حصص)` : "";
+            showToast(isNew ? `✨ طالب جديد [${code}]: ${name.split(' ')[0]} | ${group}` : `تم الحضور [${code}]: ${name.split(' ')[0]} | ${group}${absenceResetNote}`);
+
+            if (isPrintingEnabled) {
+                fetch("http://localhost:5050/print", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code, name, phone, parentPhone, group, grade })
+                }).catch(() => {});
+            }
+
+            clearStudentForm();
+            els.code.focus();
+        } catch (err) {
+            showToast(`فشل الحفظ أونلاين: ${err.message}`, true);
+        }
+    }
+
+    // ==============================================
+    // تحديث الواجهة الرئيسية (فصل عرض الأدمن والأسيستانت)
+    // ==============================================
+    window.updateUI = function() {
+        els.status.innerHTML = `📚 إجمالي الطلاب: <strong style="color:#28c76f;">${offlineDB.length}</strong>`;
+        updateNextCodeHint();
+        renderSavedGroups();
+        renderActiveGroups();
+
+        // الأدمن يرى سجلات المجموعات المفتوحة غير المقفولة، والأسيستانت يرى كل حضور اليوم أوتوماتيك
+        let visibleLogs = isAdmin
+            ? logHistory.filter(item => !item.closed && activeSessionGroups.includes(item.group))
+            : logHistory;
+
+        const availableGroups = isAdmin
+            ? activeSessionGroups
+            : Array.from(new Set([...activeSessionGroups, ...logHistory.map(i => i.group).filter(Boolean)]));
+
+        const currentFilter = els.filterSelect.value;
+        els.filterSelect.innerHTML = isAdmin
+            ? '<option value="all">عرض المجموعات المفتوحة فقط</option>'
+            : '<option value="all">عرض كل مجموعات اليوم</option>';
+
+        const clearSelect = document.getElementById('clear-group-select');
+        clearSelect.innerHTML = '<option value="all">مسح سجل حضور اليوم بالكامل</option>';
+
+        availableGroups.forEach(g => {
+            const isSelected = (g === currentFilter) ? 'selected' : '';
+            els.filterSelect.innerHTML += `<option value="${escHtml(g)}" ${isSelected}>${escHtml(g)}</option>`;
+            clearSelect.innerHTML += `<option value="${escHtml(g)}">مسح حضور مجموعة: ${escHtml(g)}</option>`;
+        });
+
+        let filteredLog = visibleLogs;
+        if (els.filterSelect.value !== 'all' && availableGroups.includes(els.filterSelect.value)) {
+            filteredLog = visibleLogs.filter(item => item.group === els.filterSelect.value);
+        }
+
+        const todaySearch = (document.getElementById('search-today-log')?.value || "").trim();
+        if (todaySearch) {
+            filteredLog = filteredLog.filter(item => {
+                const note = item.note || getStudentNote(item);
+                return smartMatch(todaySearch, item.name) ||
+                    (item.code && String(item.code).includes(todaySearch)) ||
+                    (item.phone && String(item.phone).includes(todaySearch)) ||
+                    (note && smartMatch(todaySearch, note));
+            });
+        }
+
+        els.count.innerText = filteredLog.length;
+
+        if (filteredLog.length === 0) {
+            if (isAdmin && activeSessionGroups.length === 0) {
+                els.list.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-muted); font-size: 15px; font-weight: 600;"><i class='bx bx-door-open' style="font-size:50px; display:block; margin-bottom:15px; opacity:0.3; color: var(--primary-main)"></i> افتح مجموعة الأول عشان تسجّل الحضور، أو ادخل على "الأرشيف اليومي"</div>`;
+            } else {
+                els.list.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-muted); font-size: 15px; font-weight: 600;"><i class='bx bx-ghost' style="font-size:50px; display:block; margin-bottom:15px; opacity:0.3; color: var(--primary-main)"></i> مفيش حضور متسجل حالياً — تقدر تراجع الأيام السابقة من "الأرشيف اليومي"</div>`;
+            }
+            return;
+        }
+
+        els.list.innerHTML = filteredLog.map((item) => {
+            const identifier = item.code || item.phone || item.name;
+            const currentNote = item.note || getStudentNote(item) || "";
+            const noteClass = currentNote ? "note-filled" : "note-empty";
+
+            if (!isAdmin) {
+                return `
+                <div class="table-row">
+                    <div style="color:var(--primary-main); font-weight:bold; font-family: monospace; font-size: 15px;">${escHtml(item.code || '-')}</div>
+                    <div style="color:#00cfe8; font-family:monospace;">${escHtml(item.phone || '-')}</div>
+                    <div style="color:#ff9f43; font-family:monospace;">${escHtml(item.parentPhone || '-')}</div>
+                    <div style="text-align: right; font-weight: 800;">${escHtml(item.name)}</div>
+                    <div><span class="badge badge-grade">${escHtml(item.grade || '-')}</span></div>
+                    <div><span class="badge badge-group">${escHtml(item.group || '-')}</span></div>
+                    <div>${currentNote ? `<span class="badge badge-note-ro">${escHtml(currentNote)}</span>` : '<span style="color:var(--text-muted);">---</span>'}</div>
+                    <div style="color:var(--text-muted); font-family: monospace; font-size:12px;">${escHtml(item.time || '')}</div>
+                </div>`;
+            }
+
+            return `
+            <div class="table-row">
+                <div style="color:var(--primary-main); font-weight:bold; font-family: monospace; font-size: 15px;">${escHtml(item.code || '-')}</div>
+                <div><input type="text" class="inline-edit-input phone-input" value="${escHtml(item.phone || '')}" placeholder="-" oninput="validatePhoneInput(this)" onchange="updatePhoneData('${item.recordId}', 'phone', this)"></div>
+                <div><input type="text" class="inline-edit-input parent-input" value="${escHtml(item.parentPhone || '')}" placeholder="-" oninput="validatePhoneInput(this)" onchange="updatePhoneData('${item.recordId}', 'parentPhone', this)"></div>
+                <div><input type="text" class="inline-edit-input" style="width: 100%; text-align: right; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 800;" value="${escHtml(item.name)}" onchange="updateNameData('${item.recordId}', this)"></div>
+                <div><span class="badge badge-grade">${escHtml(item.grade || '-')}</span></div>
+                <div><span class="badge badge-group">${escHtml(item.group || '-')}</span></div>
+                <div><input type="text" class="note-input ${noteClass}" placeholder="اكتب ملاحظة..." value="${escHtml(currentNote)}" onchange="saveNote('${item.recordId}', '${escHtml(identifier)}', this)" onkeyup="updateNoteStyle(this)"></div>
+                <div style="color:var(--text-muted); font-family: monospace; font-size:12px;">${escHtml(item.time || '')}</div>
+                <div class="admin-only">
+                    <span class="action-icon print-icon" onclick="reprintRow('${item.recordId}')" title="إعادة الطباعة"><i class='bx bx-printer'></i></span>
+                    <span class="action-icon delete-icon" onclick="removeHistoryItem('${item.recordId}')" title="حذف الطالب من الحضور"><i class='bx bx-x'></i></span>
+                </div>
+            </div>`;
+        }).join('');
+    };
+    els.filterSelect.addEventListener('change', window.updateUI);
+
+    window.reprintRow = function(recordId) {
+        if (!requireAdmin()) return;
+        const item = logHistory.find(x => x.recordId === recordId);
+        if (!item) return;
+        if (!isPrintingEnabled) return showToast("الطباعة متوقفة، قم بتفعيلها أولاً", true);
+        showToast(`جاري إعادة طباعة: ${item.name}`);
+        fetch("http://localhost:5050/print", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: item.code, name: item.name, phone: item.phone, group: item.group, grade: "إعادة طباعة" })
+        }).catch(() => {});
+    };
+
+    // ==============================================
+    // البحث الذكي وتعبئة الفورم
+    // ==============================================
+    function normalizeArabic(text) {
+        return !text ? "" : String(text).replace(/[أإآا]/g, 'ا').replace(/[ةه]/g, 'ه').replace(/[يى]/g, 'ي').replace(/ـ/g, '').toLowerCase();
+    }
+    function smartMatch(inputStr, targetStr) {
+        if (!inputStr || !targetStr) return false;
+        const nInput = normalizeArabic(inputStr).replace(/\s+/g, '');
+        const nTarget = normalizeArabic(targetStr).replace(/\s+/g, '');
+        if (nTarget.includes(nInput)) return true;
+        return normalizeArabic(inputStr).trim().split(/\s+/).every(word => normalizeArabic(targetStr).includes(word));
+    }
+
+    function fillStudentData(student) {
+        if (!student) return;
+        delete els.code.dataset.autoAssigned;
+        if (student.code && !isStudentUncoded(student)) {
+            els.code.value = student.code;
+        } else {
+            els.code.value = window.getNextStudentCode();
+            els.code.dataset.autoAssigned = "true";
+        }
+        if (student.name) els.name.value = student.name;
+        if (student.phone) { els.phone.value = student.phone; window.validatePhoneInput(els.phone); }
+        if (student.parentPhone) { els.parentPhone.value = student.parentPhone; window.validatePhoneInput(els.parentPhone); }
+    }
+
+    function clearStudentForm() {
+        els.code.value = "";
+        delete els.code.dataset.autoAssigned;
+        els.name.value = "";
+        els.phone.value = "";
+        els.parentPhone.value = "";
+        els.phone.classList.remove('input-success', 'input-error');
+        els.parentPhone.classList.remove('input-success', 'input-error');
+    }
+
+    els.code.addEventListener('input', (e) => {
+        delete els.code.dataset.autoAssigned;
+        const val = e.target.value.trim();
+        els.codeDatalist.innerHTML = '';
+        if (!val) { clearStudentForm(); return; }
+        if (val.length < 4) return;
+        offlineDB.filter(s => s.code && String(s.code).startsWith(val)).slice(0, 10).forEach(s => {
+            const opt = document.createElement('option'); opt.value = s.code; els.codeDatalist.appendChild(opt);
+        });
+        const exact = offlineDB.find(s => String(s.code).trim() === val);
+        if (exact) fillStudentData(exact);
+    });
+
+    els.code.addEventListener('change', (e) => {
+        let val = e.target.value.trim();
+        if (!val) { clearStudentForm(); return; }
+        if (val.length < 4 && !isNaN(val)) { val = val.padStart(4, '0'); e.target.value = val; }
+        const exact = offlineDB.find(s => String(s.code).trim() === val);
+        if (exact) fillStudentData(exact);
+    });
+
+    els.name.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        els.nameDatalist.innerHTML = '';
+        if (!val) { clearStudentForm(); return; }
+        offlineDB.filter(s => smartMatch(val, s.name)).slice(0, 10).forEach(s => {
+            const opt = document.createElement('option'); opt.value = s.name; els.nameDatalist.appendChild(opt);
+        });
+        const exact = offlineDB.find(s => String(s.name).trim() === val);
+        if (exact) fillStudentData(exact);
+        else if (els.code.value.trim() === "" || els.code.dataset.autoAssigned === "true") {
+            els.code.value = window.getNextStudentCode();
+            els.code.dataset.autoAssigned = "true";
+        }
+    });
+
+    els.phone.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        els.phoneDatalist.innerHTML = '';
+        if (!val) { clearStudentForm(); return; }
+        offlineDB.filter(s => s.phone && String(s.phone).includes(val)).slice(0, 10).forEach(s => {
+            const opt = document.createElement('option'); opt.value = s.phone; els.phoneDatalist.appendChild(opt);
+        });
+        const exact = offlineDB.find(s => String(s.phone).trim() === val);
+        if (exact) fillStudentData(exact);
+    });
+
+    // اختصارات الكيبورد (للأدمن)
+    const reprintInputEl = document.getElementById('reprint-code-input');
+    reprintInputEl.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        const dl = document.getElementById('reprint-datalist');
+        dl.innerHTML = '';
+        if (!val) return;
+        logHistory.filter(s => smartMatch(val, s.name) || (s.phone && String(s.phone).includes(val)) || (s.code && String(s.code).includes(val))).slice(0, 10).forEach(s => {
+            const opt = document.createElement('option'); opt.value = s.name; dl.appendChild(opt);
+        });
+    });
+    reprintInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); window.submitReprintShortcut(); } });
+
+    window.submitReprintShortcut = function() {
+        const val = document.getElementById('reprint-code-input').value.trim();
+        if (!val) return;
+        const student = logHistory.find(s => String(s.phone) === val || String(s.code) === val || s.name === val || smartMatch(val, s.name));
+        if (student) {
+            window.reprintRow(student.recordId);
+            document.getElementById('reprint-modal').style.display = 'none';
+        } else {
+            showToast("الطالب مش متسجل في حضور اليوم!", true);
+        }
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (!isAdmin) return;
+        if (e.key === 'Enter' && [els.name, els.phone, els.code, els.parentPhone].includes(document.activeElement)) {
+            document.getElementById('btn-print').click();
+        }
+        if (e.ctrlKey && e.altKey && e.code === 'Space') {
+            e.preventDefault();
+            document.getElementById('print-toggle').checked = !isPrintingEnabled;
+            window.togglePrintStatus();
+        }
+        if (e.ctrlKey && e.altKey && (e.key === 'p' || e.key === 'P' || e.key === 'ح')) {
+            e.preventDefault();
+            document.getElementById('reprint-modal').style.display = 'flex';
+            reprintInputEl.value = '';
+            setTimeout(() => reprintInputEl.focus(), 50);
+        }
+    });
+
+    // ==============================================
+    // رفع شيت الطلاب وشيت الحضور بالإكسيل (أدمن فقط)
+    // ==============================================
+    document.getElementById('upload-excel').addEventListener('change', function(e) {
+        if (!requireAdmin()) { e.target.value = ""; return; }
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function(ev) {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const jsonArr = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: false });
+            const updates = {};
+            let addedCount = 0, skippedCount = 0;
+
+            jsonArr.slice(1).forEach((r, idx) => {
+                let codeVal = r[0]?.toString().trim() || "";
+                if (codeVal !== "" && !isNaN(codeVal)) codeVal = codeVal.padStart(4, '0');
+                const nameVal = r[1]?.toString().trim() || "";
+                if (!nameVal) return;
+                let phoneVal = r[2]?.toString().trim() || "";
+                if (phoneVal.length === 10 && phoneVal.startsWith("1")) phoneVal = "0" + phoneVal;
+                let parentPhoneVal = r[3]?.toString().trim() || "";
+                if (parentPhoneVal.length === 10 && parentPhoneVal.startsWith("1")) parentPhoneVal = "0" + parentPhoneVal;
+
+                const existing = offlineDB.find(s => (codeVal && s.code === codeVal) || (phoneVal && s.phone === phoneVal) || s.name === nameVal);
+                if (existing) {
+                    if (!existing.code && codeVal) updates[`students/${existing.id}/code`] = codeVal;
+                    if (!existing.phone && phoneVal) updates[`students/${existing.id}/phone`] = phoneVal;
+                    if (!existing.parentPhone && parentPhoneVal) updates[`students/${existing.id}/parentPhone`] = parentPhoneVal;
+                    skippedCount++;
+                } else {
+                    const id = `stu_${Date.now()}_${idx}`;
+                    updates[`students/${id}`] = {
+                        id, code: codeVal, name: nameVal, phone: phoneVal, parentPhone: parentPhoneVal,
+                        grade: "غير محدد", isNew: false, assignedGroups: [], consecutiveAbsences: 0
+                    };
+                    addedCount++;
+                }
+            });
+
+            if (Object.keys(updates).length > 0) await update(ref(db), updates);
+            showToast(`تم رفع الشيت أونلاين: إضافة ${addedCount} وتحديث ${skippedCount} طالب.`);
+            e.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('upload-attendance-excel').addEventListener('change', function(e) {
+        if (!requireAdmin()) { e.target.value = ""; return; }
+        const file = e.target.files[0];
+        if (!file) return;
+        if (activeSessionGroups.length === 0) {
+            e.target.value = "";
+            return showToast("⚠️ لازم تفتح مجموعة الأول عشان تسجل الحضور فيها!", true);
+        }
+        const targetGroup = activeSessionGroups[0];
+        const todayKey = getTodayKey();
+        const reader = new FileReader();
+
+        reader.onload = async function(ev) {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const jsonArr = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: false });
+            const updates = {};
+            let addedCount = 0, duplicateCount = 0;
+            let nextNum = getMaxNumericCode();
+
+            jsonArr.slice(1).forEach((r, idx) => {
+                let codeVal = r[0]?.toString().trim() || "";
+                if (codeVal !== "" && !isNaN(codeVal)) codeVal = codeVal.padStart(4, '0');
+                const nameVal = r[1]?.toString().trim() || "";
+                if (!nameVal && !codeVal) return;
+
+                const isDuplicate = logHistory.some(item => !item.closed && ((codeVal && item.code === codeVal) || (nameVal && item.name === nameVal)));
+                if (isDuplicate) { duplicateCount++; return; }
+
+                let student = offlineDB.find(s => (codeVal && String(s.code) === codeVal) || (nameVal && s.name === nameVal));
+                let studentId, phone = "", parentPhone = "", grade = targetGroup.split(' - ')[0] || "غير محدد", finalName = nameVal;
+
+                if (!student) {
+                    if (!codeVal) { nextNum++; codeVal = String(nextNum).padStart(4, '0'); }
+                    studentId = `stu_${Date.now()}_${idx}`;
+                    updates[`students/${studentId}`] = {
+                        id: studentId, code: codeVal, name: finalName, phone: "", parentPhone: "",
+                        grade, isNew: true, assignedGroups: [targetGroup], consecutiveAbsences: 0
+                    };
+                } else {
+                    studentId = student.id;
+                    phone = student.phone || "";
+                    parentPhone = student.parentPhone || "";
+                    grade = student.grade || grade;
+                    finalName = student.name;
+                    if (isStudentUncoded(student)) {
+                        codeVal = codeVal || String(++nextNum).padStart(4, '0');
+                        updates[`students/${studentId}/code`] = codeVal;
+                    } else {
+                        codeVal = student.code;
+                    }
+                    updates[`students/${studentId}/consecutiveAbsences`] = 0;
+                    const grps = student.assignedGroups ? [...student.assignedGroups] : [];
+                    if (!grps.includes(targetGroup)) {
+                        grps.push(targetGroup);
+                        updates[`students/${studentId}/assignedGroups`] = grps;
+                    }
+                }
+
+                const rid = `att_${Date.now()}_${idx}`;
+                updates[`archive/${todayKey}/attendance/${rid}`] = {
+                    studentId, code: codeVal, phone, parentPhone, name: finalName,
+                    group: targetGroup, grade,
+                    note: student ? getStudentNote(student) : "",
+                    date: new Date().toLocaleDateString('ar-EG'),
+                    dateKey: todayKey,
+                    time: new Date().toLocaleTimeString('ar-EG'),
+                    closed: false,
+                    timestamp: Date.now() + idx
+                };
+                addedCount++;
+            });
+
+            if (Object.keys(updates).length > 0) await update(ref(db), updates);
+            showToast(`✅ تم تسجيل حضور ${addedCount} طالب أونلاين. (تخطي ${duplicateCount} متكرر)`);
+            e.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('btn-export-new').onclick = () => {
+        const newStudents = offlineDB.filter(s => s.isNew);
+        if (newStudents.length === 0) return showToast("لا يوجد طلاب جدد مسجلين!", true);
+        let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,المجموعات المقيد بها\n";
+        newStudents.forEach(s => {
+            csv += `${s.code || ""},${s.name},${s.phone || ""},${s.parentPhone || ""},${(s.assignedGroups || []).join(' / ')}\n`;
+        });
+        downloadCSV(csv, `الطلاب_الجدد_${getTodayKey()}.csv`);
+        showToast(`تم تصدير ${newStudents.length} طالب جديد`);
+    };
+
+    // ==============================================
+    // إدارة قائمة الطلاب (الأسيستانت يشاهد ويمسح طالب فقط)
+    // ==============================================
+    let studentModalFilter = 'all';
+    let currentSortCol = '';
+    let isAscending = true;
+
+    document.getElementById('btn-show-students').onclick = () => {
+        studentModalFilter = 'all';
+        document.getElementById('missing-codes-drawer').style.display = 'none';
+        document.getElementById('pill-all').classList.add('active');
+        document.getElementById('pill-uncoded').classList.remove('active');
+        document.getElementById('pill-dropouts').classList.remove('active');
+        document.getElementById('students-modal').style.display = 'flex';
+        window.renderStudentsList();
+    };
+
+    window.setStudentFilter = function(filterType) {
+        studentModalFilter = filterType;
+        document.getElementById('pill-all').classList.toggle('active', filterType === 'all');
+        document.getElementById('pill-uncoded').classList.toggle('active', filterType === 'uncoded');
+        document.getElementById('pill-dropouts').classList.toggle('active', filterType === 'dropouts');
+        window.renderStudentsList();
+    };
+
+    window.toggleMissingCodesDrawer = function() {
+        const drawer = document.getElementById('missing-codes-drawer');
+        const pill = document.getElementById('pill-missing-codes');
+        if (drawer.style.display === 'block') {
+            drawer.style.display = 'none'; pill.classList.remove('active');
+        } else {
+            drawer.style.display = 'block'; pill.classList.add('active');
+            renderMissingCodesDrawer();
+        }
+    };
+
+    function renderMissingCodesDrawer() {
+        const missing = getMissingCodesInSequence();
+        const listEl = document.getElementById('missing-codes-list');
+        if (missing.length === 0) {
+            listEl.innerHTML = `<div style="color:#28c76f; font-weight:bold; font-size:13px;">✅ جميع الأكواد متسلسلة ومفعلة بالكامل بدون فراغات.</div>`;
+        } else {
+            listEl.innerHTML = missing.map(c => `<span class="missing-code-badge" onclick="useMissingCode('${c}')">${c}</span>`).join('');
+        }
+    }
+
+    window.useMissingCode = function(codeStr) {
+        if (navigator.clipboard) navigator.clipboard.writeText(codeStr).catch(() => {});
+        if (isAdmin) {
+            els.code.value = codeStr;
+            delete els.code.dataset.autoAssigned;
+            document.getElementById('students-modal').style.display = 'none';
+            els.name.focus();
+            showToast(`📌 تم اختيار الكود (${codeStr}) في خانة التسجيل`);
+        } else {
+            showToast(`📋 تم نسخ الكود (${codeStr})`);
+        }
+    };
+
+    window.quickAssignCodeToStudent = async function(studentId) {
+        if (!requireAdmin()) return;
+        const student = offlineDB.find(s => s.id === studentId);
+        if (!student) return;
+        const missing = getMissingCodesInSequence();
+        const nextSeq = window.getNextStudentCode();
+        let chosenCode = nextSeq;
+        if (missing.length > 0) {
+            const askGap = confirm(`يوجد كود فارغ (${missing[0]}).\nاضغط OK لإعطائه (${missing[0]}) أو Cancel لإعطائه (${nextSeq})`);
+            chosenCode = askGap ? missing[0] : nextSeq;
+        }
+        await set(ref(db, `students/${studentId}/code`), chosenCode);
+        showToast(`✅ تم تكويد الطالب (${student.name}) بالكود: ${chosenCode}`);
+    };
+
+    window.autoCodeAllUncodedStudents = async function() {
+        if (!requireAdmin()) return;
+        const uncodedList = offlineDB.filter(s => isStudentUncoded(s));
+        if (uncodedList.length === 0) return showToast("لا يوجد طلاب بدون كود!", true);
+        const missing = getMissingCodesInSequence();
+        let fillGapsFirst = false;
+        if (missing.length > 0) {
+            fillGapsFirst = confirm(`هل تريد ملء الأكواد الفارغة في النص أولاً (${missing.length} كود)؟`);
+        }
+        const updates = {};
+        let nextNum = getMaxNumericCode();
+        uncodedList.forEach(student => {
+            const assigned = (fillGapsFirst && missing.length > 0) ? missing.shift() : String(++nextNum).padStart(4, '0');
+            updates[`students/${student.id}/code`] = assigned;
+        });
+        await update(ref(db), updates);
+        showToast(`🚀 تم تكويد ${uncodedList.length} طالب تلقائياً!`);
+    };
+
+    window.deleteAllUncodedStudents = async function() {
+        if (!requireAdmin()) return;
+        const uncodedList = offlineDB.filter(s => isStudentUncoded(s));
+        if (uncodedList.length === 0) return showToast("لا يوجد طلاب بدون كود!", true);
+        if (!confirm(`⚠️ حذف جميع الطلاب غير المكودين (${uncodedList.length} طالب)؟`)) return;
+        const updates = {};
+        uncodedList.forEach(s => { updates[`students/${s.id}`] = null; });
+        await update(ref(db), updates);
+        showToast(`🗑️ تم مسح ${uncodedList.length} طالب غير مكود`);
+    };
+
+    // صلاحية مسح طالب فردي متاحة للأدمن والأسيستانت!
+    window.deleteStudentFromDB = async function(studentId) {
+        const student = offlineDB.find(s => s.id === studentId);
+        if (!student) return;
+        if (!confirm(`هل أنت متأكد من حذف الطالب (${student.name}) من قائمة الطلاب؟`)) return;
+        try {
+            await remove(ref(db, `students/${studentId}`));
+            showToast(`🗑️ تم حذف الطالب (${student.name}) بنجاح`);
+        } catch (err) {
+            showToast(`فشل الحذف: ${err.message}`, true);
+        }
+    };
+
+    window.deleteAllStudents = async function() {
+        if (!requireAdmin()) return;
+        const pass = prompt("⚠ تحذير: سيتم مسح قاعدة الطلاب بالكامل!\nأدخل كلمة المرور:");
+        if (pass === "12311231") {
+            await remove(ref(db, 'students'));
+            showToast("تم تصفير قاعدة الطلاب بنجاح");
+        } else if (pass !== null) {
+            showToast("كلمة المرور غير صحيحة", true);
+        }
+    };
+
+    window.exportAllStudents = function() {
+        if (offlineDB.length === 0) return showToast("القاعدة فارغة!", true);
+        let csv = "\uFEFFالكود,اسم الطالب,تليفون الطالب,تليفون ولي الأمر,المجموعات,الملاحظة,الغياب المتتالي,الحالة\n";
+        offlineDB.forEach(s => {
+            const streak = s.consecutiveAbsences || 0;
+            const note = getStudentNote(s).replace(/,/g, ' - ');
+            csv += `${s.code || ""},${s.name || ""},${s.phone || ""},${s.parentPhone || ""},${(s.assignedGroups || []).join(' / ')},${note || "---"},${formatStreakText(streak)},${formatStreakStatus(streak)}\n`;
+        });
+        downloadCSV(csv, `قاعدة_طلاب_صنايع_${getTodayKey()}.csv`);
+        showToast(`تم تصدير ${offlineDB.length} طالب`);
+    };
+
+    window.clearStudentGroupsAsDropout = async function(studentId) {
+        if (!requireAdmin()) return;
+        const s = offlineDB.find(x => x.id === studentId);
+        if (!s) return;
+        const streak = s.consecutiveAbsences || 0;
+        if (!confirm(`رفع الطالب (${s.name}) من مجموعاته كمنقطع؟`)) return;
+        const oldGroups = (s.assignedGroups || []).join('، ');
+        const updates = {};
+        updates[`students/${s.id}/assignedGroups`] = [];
+        updates[`students/${s.id}/consecutiveAbsences`] = 0;
+        updates[`notes/${getNoteKeyForStudent(s)}`] = `منقطع (غاب ${streak} حصص متتالية وتم رفعه من ${oldGroups} بتاريخ ${new Date().toLocaleDateString('ar-EG')})`;
+        await update(ref(db), updates);
+        showToast(`🗑️ تم رفع (${s.name}) من مجموعاته كمنقطع`);
+    };
+
+    window.removeDuplicates = async function() {
+        if (!requireAdmin()) return;
+        if (offlineDB.length === 0) return showToast("القاعدة فارغة!", true);
+        const uniqueList = [];
+        const updates = {};
+        let duplicatesCount = 0;
+
+        offlineDB.forEach(student => {
+            const existing = uniqueList.find(s =>
+                (student.phone && s.phone === student.phone) ||
+                (!isStudentUncoded(student) && s.code === student.code) ||
+                (!student.phone && isStudentUncoded(student) && s.name === student.name && !s.phone && isStudentUncoded(s))
+            );
+            if (existing) {
+                if (isStudentUncoded(existing) && !isStudentUncoded(student)) existing.code = student.code;
+                if (!existing.phone && student.phone) existing.phone = student.phone;
+                if (!existing.parentPhone && student.parentPhone) existing.parentPhone = student.parentPhone;
+                if (student.name && student.name.length > existing.name.length) existing.name = student.name;
+                existing.assignedGroups = [...new Set([...(existing.assignedGroups || []), ...(student.assignedGroups || [])])];
+                updates[`students/${existing.id}`] = existing;
+                updates[`students/${student.id}`] = null;
+                duplicatesCount++;
+            } else {
+                uniqueList.push({ ...student });
+            }
+        });
+        if (duplicatesCount > 0) {
+            await update(ref(db), updates);
+            showToast(`تم دمج وإزالة ${duplicatesCount} طالب متكرر!`);
+        } else {
+            showToast("القاعدة نظيفة بدون تكرار");
+        }
+    };
+
+    window.recoverFromLog = async function() {
+        if (!requireAdmin()) return;
+        if (logHistory.length === 0) return showToast("سجل حضور اليوم فارغ", true);
+        const updates = {};
+        let recoveredCount = 0;
+        let nextNum = getMaxNumericCode();
+        logHistory.forEach((log, idx) => {
+            const exists = offlineDB.find(s => (log.phone && s.phone === log.phone) || (log.code && log.code !== '---' && s.code === log.code) || s.name === log.name);
+            if (!exists) {
+                const id = `stu_${Date.now()}_${idx}`;
+                updates[`students/${id}`] = {
+                    id, code: log.code || String(++nextNum).padStart(4, '0'),
+                    name: log.name || "", phone: log.phone || "", parentPhone: log.parentPhone || "",
+                    grade: log.grade || "غير محدد", isNew: true,
+                    assignedGroups: log.group ? [log.group] : [], consecutiveAbsences: 0
+                };
+                recoveredCount++;
+            }
+        });
+        if (recoveredCount > 0) {
+            await update(ref(db), updates);
+            showToast(`تم استرجاع ${recoveredCount} طالب!`);
+        } else {
+            showToast("كل الطلاب موجودين بالفعل");
+        }
+    };
+
+    window.openEditModalById = function(studentId) {
+        if (!requireAdmin()) return;
+        const student = offlineDB.find(s => s.id === studentId);
+        if (!student) return;
+        document.getElementById('edit-original-id').value = student.id;
+        document.getElementById('edit-code').value = !isStudentUncoded(student) ? student.code : '';
+        document.getElementById('edit-name').value = student.name || '';
+        document.getElementById('edit-phone').value = student.phone || '';
+        document.getElementById('edit-parent-phone').value = student.parentPhone || '';
+        document.getElementById('edit-absences').value = student.consecutiveAbsences || 0;
+        document.getElementById('edit-note').value = getStudentNote(student);
+        document.getElementById('edit-groups').value = (student.assignedGroups || []).join('، ');
+
+        const dl = document.getElementById('edit-groups-list');
+        dl.innerHTML = groupsDBList.map(g => `<option value="${escHtml(g)}"></option>`).join('');
+        document.getElementById('edit-student-modal').style.display = 'flex';
+    };
+
+    window.saveStudentEdit = async function() {
+        if (!requireAdmin()) return;
+        const studentId = document.getElementById('edit-original-id').value;
+        const student = offlineDB.find(s => s.id === studentId);
+        if (!student) return;
+
+        let newCode = document.getElementById('edit-code').value.trim();
+        if (newCode !== "" && newCode !== "---" && !isNaN(newCode) && newCode.length < 4) newCode = newCode.padStart(4, '0');
+        const newName = document.getElementById('edit-name').value.trim();
+        const newPhone = document.getElementById('edit-phone').value.trim();
+        const newParentPhone = document.getElementById('edit-parent-phone').value.trim();
+        const newNote = document.getElementById('edit-note').value.trim();
+        const newAbsences = Math.max(0, parseInt(document.getElementById('edit-absences').value, 10) || 0);
+        const newGroupsStr = document.getElementById('edit-groups').value.trim();
+        const newGroups = newGroupsStr ? newGroupsStr.split(/[,،]/).map(g => g.trim()).filter(Boolean) : [];
+
+        if (!newName) return showToast("اسم الطالب مطلوب!", true);
+
+        const updates = {};
+        updates[`students/${studentId}`] = {
+            ...student,
+            code: newCode,
+            name: newName,
+            phone: newPhone,
+            parentPhone: newParentPhone,
+            assignedGroups: newGroups,
+            consecutiveAbsences: newAbsences
+        };
+
+        const noteKey = safeKey(newCode || newPhone || newName || studentId);
+        updates[`notes/${noteKey}`] = newNote || null;
+
+        const mergedGroups = [...groupsDBList];
+        newGroups.forEach(g => { if (!mergedGroups.includes(g)) mergedGroups.push(g); });
+        if (mergedGroups.length !== groupsDBList.length) updates['groups'] = mergedGroups;
+
+        await update(ref(db), updates);
+        document.getElementById('edit-student-modal').style.display = 'none';
+        showToast("تم حفظ التعديلات أونلاين");
+    };
+
+    function updateAuditCounters() {
+        const uncodedCount = offlineDB.filter(s => isStudentUncoded(s)).length;
+        const dropoutCount = offlineDB.filter(s => (s.consecutiveAbsences || 0) >= 2).length;
+        const missingCodes = getMissingCodesInSequence();
+        const maxCode = getMaxNumericCode();
+
+        document.getElementById('count-all-students').innerText = offlineDB.length;
+        document.getElementById('count-uncoded-students').innerText = uncodedCount;
+        document.getElementById('count-dropout-students').innerText = dropoutCount;
+        document.getElementById('count-missing-codes').innerText = missingCodes.length;
+        document.getElementById('max-code-display').innerText = maxCode > 0 ? String(maxCode).padStart(4, '0') : '0000';
+
+        if (isAdmin) {
+            document.getElementById('btn-code-all-uncoded').style.display = uncodedCount > 0 ? 'block' : 'none';
+            document.getElementById('btn-delete-all-uncoded').style.display = uncodedCount > 0 ? 'block' : 'none';
+        }
+        if (document.getElementById('missing-codes-drawer').style.display === 'block') renderMissingCodesDrawer();
+    }
+
+    window.sortStudents = function(column) {
+        if (currentSortCol === column) isAscending = !isAscending;
+        else { currentSortCol = column; isAscending = true; }
+        window.renderStudentsList();
+    };
+
+    window.renderStudentsList = function() {
+        updateAuditCounters();
+        const searchQ = document.getElementById('search-student-modal').value.trim();
+        let list = [...offlineDB];
+
+        if (studentModalFilter === 'uncoded') {
+            list = list.filter(s => isStudentUncoded(s));
+        } else if (studentModalFilter === 'dropouts') {
+            list = list.filter(s => (s.consecutiveAbsences || 0) >= 2)
+                .sort((a, b) => (b.consecutiveAbsences || 0) - (a.consecutiveAbsences || 0));
+        }
+
+        if (searchQ) {
+            list = list.filter(s => {
+                const note = getStudentNote(s);
+                return smartMatch(searchQ, s.name) ||
+                    (s.phone && String(s.phone).includes(searchQ)) ||
+                    (s.code && String(s.code).includes(searchQ)) ||
+                    (note && smartMatch(searchQ, note));
+            });
+        }
+
+        if (currentSortCol) {
+            list.sort((a, b) => {
+                if (currentSortCol === 'code') {
+                    const va = !isStudentUncoded(a) ? parseInt(a.code, 10) : 999999;
+                    const vb = !isStudentUncoded(b) ? parseInt(b.code, 10) : 999999;
+                    return isAscending ? va - vb : vb - va;
+                }
+                if (currentSortCol === 'name') return isAscending ? (a.name || '').localeCompare(b.name || '', 'ar') : (b.name || '').localeCompare(a.name || '', 'ar');
+                if (currentSortCol === 'phone') return isAscending ? (a.phone || '').localeCompare(b.phone || '') : (b.phone || '').localeCompare(a.phone || '');
+                if (currentSortCol === 'groups') {
+                    const ga = (a.assignedGroups || []).join(', '), gb = (b.assignedGroups || []).join(', ');
+                    return isAscending ? ga.localeCompare(gb, 'ar') : gb.localeCompare(ga, 'ar');
+                }
+                if (currentSortCol === 'absences') return isAscending ? (a.consecutiveAbsences || 0) - (b.consecutiveAbsences || 0) : (b.consecutiveAbsences || 0) - (a.consecutiveAbsences || 0);
+                return 0;
+            });
+        }
+
+        const container = document.getElementById('students-list-container');
+        const headerHTML = `
+        <div class="student-list-header">
+            <div style="text-align: center; cursor: pointer;" onclick="sortStudents('code')">الكود ${currentSortCol === 'code' ? (isAscending ? '🔼' : '🔽') : '↕️'}</div>
+            <div style="text-align: center; cursor: pointer;" onclick="sortStudents('phone')">التليفون ${currentSortCol === 'phone' ? (isAscending ? '🔼' : '🔽') : '↕️'}</div>
+            <div style="text-align: center; cursor: pointer;" onclick="sortStudents('groups')">المجموعات ${currentSortCol === 'groups' ? (isAscending ? '🔼' : '🔽') : '↕️'}</div>
+            <div style="text-align: right; cursor: pointer;" onclick="sortStudents('name')">الاسم ${currentSortCol === 'name' ? (isAscending ? '🔼' : '🔽') : '↕️'}</div>
+            <div style="text-align: center;">الملاحظة</div>
+            <div style="text-align: center; cursor: pointer;" onclick="sortStudents('absences')">الغياب ${currentSortCol === 'absences' ? (isAscending ? '🔼' : '🔽') : '↕️'}</div>
+            <div style="text-align: left;"><i class='bx bx-cog' style="opacity: 0.5;"></i></div>
+        </div>`;
+
+        if (list.length === 0) {
+            container.innerHTML = headerHTML + "<div style='text-align:center; padding: 25px; color:var(--text-muted);'>لا يوجد طلاب مطابقين.</div>";
+            return;
+        }
+
+        container.innerHTML = headerHTML + list.map(s => {
+            const streak = s.consecutiveAbsences || 0;
+            let statusBadge = '<span class="badge" style="background:rgba(166,152,156,0.1); border:1px solid rgba(166,152,156,0.2); color:var(--text-muted); padding:4px 8px; font-size:11px;">منتظم</span>';
+            if (streak >= 3) statusBadge = `<span class="badge" style="background:rgba(255,76,81,0.18); border:1px solid rgba(255,76,81,0.5); color:#ff4c51; padding:4px 8px; font-size:11px;">🚨 منقطع (${streak})</span>`;
+            else if (streak === 2) statusBadge = `<span class="badge" style="background:rgba(255,159,67,0.15); border:1px solid rgba(255,159,67,0.4); color:#ff9f43; padding:4px 8px; font-size:11px;">⚠️ غاب حصتين</span>`;
+            else if (streak === 1) statusBadge = `<span class="badge" style="background:rgba(0,207,232,0.1); border:1px solid rgba(0,207,232,0.25); color:#00cfe8; padding:4px 8px; font-size:11px;">غاب حصة</span>`;
+
+            const groupsDisplay = (s.assignedGroups && s.assignedGroups.length > 0) ? s.assignedGroups.join('، ') : '---';
+            const noteText = getStudentNote(s);
+
+            const codeCellHTML = !isStudentUncoded(s)
+                ? `<div style="color: var(--primary-main); font-family: monospace; font-weight: bold; text-align: center;">${escHtml(s.code)}</div>`
+                : (isAdmin
+                    ? `<div style="text-align: center;"><button class="btn-quick-code" onclick="quickAssignCodeToStudent('${s.id}')">⚡ كود</button></div>`
+                    : `<div style="text-align: center; color:var(--text-muted);">---</div>`);
+
+            const dropoutActionBtn = (isAdmin && streak >= 3 && s.assignedGroups && s.assignedGroups.length > 0)
+                ? `<span class="action-icon delete-icon" onclick="clearStudentGroupsAsDropout('${s.id}')" title="شيله من المجموعة كمنقطع"><i class='bx bx-user-x'></i></span>`
+                : '';
+
+            const editBtn = isAdmin
+                ? `<span class="action-icon edit-icon" onclick="openEditModalById('${s.id}')" title="تعديل الطالب"><i class='bx bx-edit'></i></span>`
+                : '';
+
+            return `
+            <div class="student-list-item">
+                ${codeCellHTML}
+                <div style="color: #00cfe8; font-family: monospace; font-weight: bold; text-align: center;">${escHtml(s.phone || '-')}</div>
+                <div style="color: #D62A67; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escHtml(groupsDisplay)}">${escHtml(groupsDisplay)}</div>
+                <div style="font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escHtml(s.name)}">${escHtml(s.name)}</div>
+                <div style="text-align: center;">${noteText ? `<span class="badge badge-note-ro" style="font-size:11px;">${escHtml(noteText)}</span>` : '<span style="color:var(--text-muted); font-size:11px;">---</span>'}</div>
+                <div style="text-align: center;">${statusBadge}</div>
+                <div style="text-align: left; display: flex; gap: 4px; justify-content: flex-end;">
+                    ${dropoutActionBtn}
+                    ${editBtn}
+                    <span class="action-icon delete-icon" onclick="deleteStudentFromDB('${s.id}')" title="حذف الطالب من القائمة"><i class='bx bx-trash'></i></span>
+                </div>
+            </div>`;
+        }).join('');
+    };
+
+    // ضبط المصنع (أدمن فقط)
+    window.factoryResetSystem = async function() {
+        if (!requireAdmin()) return;
+        const pass = prompt("⚠️ تحذير خطير: سيتم مسح السيستم بالكامل من السحابة (طلاب، مجموعات، أرشيف، ملاحظات)!\nأدخل الرقم السري للتأكيد:");
+        if (pass === "12311231") {
+            await remove(ref(db, '/'));
+            showToast("تم تصفير السيستم بالكامل بنجاح 🧹");
+        } else if (pass !== null && pass !== "") {
+            showToast("كلمة المرور غير صحيحة!", true);
+        }
+    };
+</script>
+</body>
+</html>
